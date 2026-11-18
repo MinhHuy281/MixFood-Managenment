@@ -25,12 +25,16 @@
         return n.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
     };
 
-    const showInvToast = (msg, isSuccess = true) => {
-        const toast = document.querySelector('#inv-modal-toast');
+    const showInvToast = (msg, isSuccess = true, targetSelector = '#inv-modal-toast') => {
+        const toast = document.querySelector(targetSelector) || document.querySelector('#inv-modal-toast');
         if (!toast) return;
-        toast.textContent = msg;
-        toast.className = `inv-toast-banner ${isSuccess ? 'is-success' : 'is-error'}`;
+        toast.textContent = isSuccess ? `✅ ${msg}` : `⚠️ ${msg}`;
+        const extraClass = targetSelector !== '#inv-modal-toast' ? ' inv-submodal-toast' : '';
+        toast.className = `inv-toast-banner${extraClass} ${isSuccess ? 'is-success' : 'is-error'}`;
         toast.hidden = false;
+        if (targetSelector !== '#inv-modal-toast') {
+            toast.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
         window.clearTimeout(toast._timer);
         toast._timer = window.setTimeout(() => { toast.hidden = true; }, 4500);
     };
@@ -383,6 +387,7 @@
         tbody.querySelectorAll('.inv-input-actual-stock').forEach((input) => {
             input.addEventListener('input', () => updateDiffRow(input));
         });
+        filterAdjustmentRows();
 
         // Load History
         try {
@@ -555,6 +560,39 @@
         return html;
     };
 
+    const filterAdjustmentRows = () => {
+        const kw = (document.querySelector('#inv-adj-search')?.value || '').trim().toLowerCase();
+        document.querySelectorAll('#inv-adj-tbody tr').forEach((tr) => {
+            if (!kw) {
+                tr.style.display = '';
+                return;
+            }
+            const text = (tr.textContent || '').toLowerCase();
+            tr.style.display = text.includes(kw) ? '' : 'none';
+        });
+    };
+
+    const attachIngredientSearch = (row, showStock = false) => {
+        const searchInp = row.querySelector('.inv-ing-search-input');
+        const select = row.querySelector('.row-ing-select');
+        if (!searchInp || !select) return;
+
+        searchInp.addEventListener('input', () => {
+            const kw = (searchInp.value || '').trim().toLowerCase();
+            const currentVal = select.value;
+            const filtered = kw
+                ? cachedIngredients.filter((ing) => {
+                    const hay = `${ing.code || ''} ${ing.name || ''} ${ing.group || ''}`.toLowerCase();
+                    return hay.includes(kw) || String(ing.id) === String(currentVal);
+                })
+                : cachedIngredients;
+            select.innerHTML = buildGroupedIngredientOptions(filtered, showStock);
+            if (currentVal && select.querySelector(`option[value="${currentVal}"]`)) {
+                select.value = currentVal;
+            }
+        });
+    };
+
     const addReceiptRow = () => {
         const tbody = document.querySelector('#inv-rec-items-tbody');
         if (!tbody) return;
@@ -566,13 +604,16 @@
 
         row.innerHTML = `
             <td>
-                <select class="inv-item-row-select row-ing-select">
-                    ${optionsHtml}
-                </select>
+                <div class="inv-ing-select-wrap">
+                    <input type="text" class="inv-ing-search-input" placeholder="🔍 Tìm mã hoặc tên nguyên liệu...">
+                    <select class="inv-item-row-select row-ing-select">
+                        ${optionsHtml}
+                    </select>
+                </div>
             </td>
             <td class="text-center row-unit-label">-</td>
             <td>
-                <input type="number" step="0.01" min="0.01" class="inv-item-row-input row-qty" value="1">
+                <input type="number" step="1" min="1" class="inv-item-row-input row-qty" value="1">
             </td>
             <td>
                 <input type="number" step="1000" min="0" class="inv-item-row-input row-cost" value="0">
@@ -584,6 +625,7 @@
         `;
 
         tbody.appendChild(row);
+        attachIngredientSearch(row, false);
 
         const select = row.querySelector('.row-ing-select');
         const unitLbl = row.querySelector('.row-unit-label');
@@ -647,7 +689,7 @@
         });
 
         if (!items.length) {
-            alert('Vui lòng chọn ít nhất một mặt hàng và nhập số lượng hợp lệ.');
+            showInvToast('Vui lòng chọn ít nhất một mặt hàng và nhập số lượng hợp lệ.', false, '#inv-rec-toast');
             return;
         }
 
@@ -674,7 +716,7 @@
             loadXntData();
             loadReceiptsData();
         } catch (err) {
-            alert(err.message);
+            showInvToast(err.message || 'Không thể lưu phiếu nhập kho.', false, '#inv-rec-toast');
         } finally {
             btn.disabled = false;
             btn.textContent = 'Xác nhận nhập kho';
@@ -706,21 +748,21 @@
         const row = document.createElement('tr');
         row.className = 'inv-item-row';
 
-        let optionsHtml = '<option value="">-- Chọn nguyên liệu --</option>';
-        cachedIngredients.forEach((ing) => {
-            optionsHtml += `<option value="${ing.id}" data-cost="${ing.average_cost}" data-stock="${ing.current_stock}" data-unit="${ing.unit}">${ing.code} - ${ing.name} (Tồn: ${ing.current_stock_formatted} ${ing.unit})</option>`;
-        });
+        const optionsHtml = buildGroupedIngredientOptions(cachedIngredients, true);
 
         row.innerHTML = `
             <td>
-                <select class="inv-item-row-select row-ing-select">
-                    ${optionsHtml}
-                </select>
+                <div class="inv-ing-select-wrap">
+                    <input type="text" class="inv-ing-search-input" placeholder="🔍 Tìm mã hoặc tên nguyên liệu...">
+                    <select class="inv-item-row-select row-ing-select">
+                        ${optionsHtml}
+                    </select>
+                </div>
             </td>
             <td class="text-center row-unit-label">-</td>
             <td class="text-right text-bold text-blue row-stock-avail">0</td>
             <td>
-                <input type="number" step="0.01" min="0.01" class="inv-item-row-input row-qty" value="1">
+                <input type="number" step="1" min="1" class="inv-item-row-input row-qty" value="1">
             </td>
             <td class="text-right row-cost-label">0 đ</td>
             <td class="text-right text-bold text-amber row-total-cost">0 đ</td>
@@ -730,6 +772,7 @@
         `;
 
         tbody.appendChild(row);
+        attachIngredientSearch(row, true);
 
         const select = row.querySelector('.row-ing-select');
         const unitLbl = row.querySelector('.row-unit-label');
@@ -814,12 +857,12 @@
         });
 
         if (!items.length) {
-            alert('Vui lòng chọn ít nhất một mặt hàng và nhập số lượng xuất hợp lệ.');
+            showInvToast('Vui lòng chọn ít nhất một mặt hàng và nhập số lượng xuất hợp lệ.', false, '#inv-iss-toast');
             return;
         }
 
         if (hasOverStock) {
-            alert('Có mặt hàng có số lượng xuất lớn hơn số lượng tồn trong kho. Vui lòng kiểm tra lại!');
+            showInvToast('Có mặt hàng có số lượng xuất lớn hơn số lượng tồn trong kho. Vui lòng kiểm tra lại!', false, '#inv-iss-toast');
             return;
         }
 
@@ -846,7 +889,7 @@
             loadXntData();
             loadIssuesData();
         } catch (err) {
-            alert(err.message);
+            showInvToast(err.message || 'Không thể lưu phiếu xuất kho.', false, '#inv-iss-toast');
         } finally {
             btn.disabled = false;
             btn.textContent = 'Xác nhận xuất kho';
@@ -875,7 +918,7 @@
         });
 
         if (!items.length) {
-            alert('Không có dữ liệu mặt hàng để kiểm kê.');
+            showInvToast('Không có dữ liệu mặt hàng để kiểm kê.', false);
             return;
         }
 
@@ -899,7 +942,7 @@
             loadXntData();
             loadAdjustmentsData();
         } catch (err) {
-            alert(err.message);
+            showInvToast(err.message || 'Không thể cân đối tồn kho.', false);
         } finally {
             btn.disabled = false;
             btn.textContent = 'Xác nhận cân đối tồn kho';
@@ -1161,7 +1204,7 @@
             const subUnit = r.unpacked_unit || 'hộp';
 
             const stockDisplay = stockQty > 0
-                ? `<strong style="font-size: 13px; color: #059669;">${r.closing_stock_formatted} ${r.unit}</strong>`
+                ? `<strong style="font-size: 13px; color: #059669;">${r.closing_stock_formatted}</strong>`
                 : `<span style="color: #94a3b8; font-weight: 600; font-size: 12px;">0 ${r.unit}</span>`;
 
             let prepBadgeHtml = '';
@@ -1433,7 +1476,7 @@
             switchTab(targetTab, { standaloneLedger });
         };
 
-        const permKey = standaloneLedger ? 'view_sales_report' : 'manage_inventory';
+        const permKey = 'manage_inventory';
         const permLabel = standaloneLedger ? 'Hàng bán chi tiết' : 'Quản lý kho hàng & Xuất Nhập Tồn';
         if (typeof window.requirePosPermission === 'function') {
             window.requirePosPermission(permKey, doOpen, permLabel);
@@ -1579,6 +1622,8 @@
                 loadAdjustmentsData();
             });
         });
+
+        document.querySelector('#inv-adj-search')?.addEventListener('input', filterAdjustmentRows);
 
         // Date Preset buttons
         document.querySelectorAll('.inv-preset-btn').forEach((btn) => {

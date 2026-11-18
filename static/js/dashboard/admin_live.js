@@ -279,29 +279,42 @@
         const tabBtns = document.querySelectorAll('.tab-btn, .bottom-nav-item');
         const tabPanes = document.querySelectorAll('.tab-pane');
 
+        function activateTab(targetTabId) {
+            if (!targetTabId) return;
+            const normalizedId = targetTabId.startsWith('tab-') ? targetTabId : `tab-${targetTabId}`;
+            const targetPane = document.getElementById(normalizedId);
+            if (!targetPane) return;
+
+            // Sync active state cho cả tab-btn và bottom-nav-item
+            tabBtns.forEach((b) => {
+                if (b.getAttribute('data-tab') === normalizedId) {
+                    b.classList.add('active');
+                } else {
+                    b.classList.remove('active');
+                }
+            });
+
+            tabPanes.forEach((pane) => {
+                if (pane.id === normalizedId) {
+                    pane.classList.add('active');
+                } else {
+                    pane.classList.remove('active');
+                }
+            });
+        }
+
         tabBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
-                const targetTabId = btn.getAttribute('data-tab');
-                if (!targetTabId) return;
-
-                // Sync active state cho cả tab-btn và bottom-nav-item
-                tabBtns.forEach((b) => {
-                    if (b.getAttribute('data-tab') === targetTabId) {
-                        b.classList.add('active');
-                    } else {
-                        b.classList.remove('active');
-                    }
-                });
-
-                tabPanes.forEach((pane) => {
-                    if (pane.id === targetTabId) {
-                        pane.classList.add('active');
-                    } else {
-                        pane.classList.remove('active');
-                    }
-                });
+                activateTab(btn.getAttribute('data-tab'));
             });
         });
+
+        // Hỗ trợ mở thẳng tab qua query param ?tab=stats (ví dụ khi quay lại từ trang con)
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialTab = urlParams.get('tab');
+        if (initialTab) {
+            activateTab(initialTab);
+        }
     }
 
     // # Xử lý lọc danh mục Live Feed

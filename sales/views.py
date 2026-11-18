@@ -193,6 +193,20 @@ def checkout(request):
             if table:
                 table.status = DiningTable.Status.AVAILABLE
                 table.save(update_fields=('status', 'updated_at'))
+            method_label = dict(Payment.Method.choices).get(payment_method, str(payment_method))
+            table_label = (
+                f"Bàn {table.name} ({table.area.name})" if (table and table.area)
+                else (f"Bàn {table.name}" if table else "Mang về")
+            )
+            total_fmt = f"{int(total_amount):,.0f}".replace(',', '.')
+            log_activity(
+                actor=request.user,
+                action=ActivityLog.Action.PAYMENT,
+                description=f"Hóa đơn #{invoice.invoice_code} - {table_label} thanh toán {method_label}: {total_fmt} đ",
+                request=request,
+                object_type='Invoice',
+                object_id=invoice.pk,
+            )
 
     except ValidationError as error:
         return JsonResponse({'error': error.message}, status=400)
@@ -1195,26 +1209,6 @@ def table_order_sync_api(request):
 
         table.status = DiningTable.Status.OCCUPIED
         table.save(update_fields=['status', 'updated_at'])
-
-        summary_str = ", ".join(item_names[:5])
-        if len(item_names) > 5:
-            summary_str += f" và {len(item_names) - 5} món khác"
-
-        if is_kitchen_send:
-            action_desc = f"Bàn {table.name} ({table.area.name if table.area else ''}) gửi bếp: {summary_str} - Tạm tính: {int(total_calc):,.0f} đ".replace(',', '.')
-            action_type = ActivityLog.Action.CREATE if is_new_order else ActivityLog.Action.UPDATE
-        else:
-            action_desc = f"Bàn {table.name} ({table.area.name if table.area else ''}) cập nhật món: {summary_str} - Tạm tính: {int(total_calc):,.0f} đ".replace(',', '.')
-            action_type = ActivityLog.Action.UPDATE
-
-        log_activity(
-            actor=request.user if request.user.is_authenticated else None,
-            action=action_type,
-            description=action_desc,
-            request=request,
-            object_type='DiningTable',
-            object_id=table.pk,
-        )
 
     return JsonResponse({
         'ok': True,

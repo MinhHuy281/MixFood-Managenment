@@ -201,13 +201,15 @@ def convert_recipe_to_prep_qty(ingredient, recipe_qty, recipe_unit):
     # Hàm này dùng để: Quy đổi số lượng từ đơn vị định lượng món ăn sang đơn vị chờ bán đã tách lẻ (ingredient.unpacked_unit).
     if recipe_qty is None:
         return Decimal('0')
-    if not isinstance(recipe_qty, Decimal):
-        recipe_qty = Decimal(str(recipe_qty))
-    prep_qty = _compute_base_sub_qty(ingredient, recipe_qty, recipe_unit)
+    stock_qty = convert_recipe_to_stock_qty(ingredient, recipe_qty, recipe_unit)
     pack_size = getattr(ingredient, 'pack_size', None) or Decimal('1')
-    if pack_size == int(pack_size):
-        if abs(prep_qty - round(prep_qty)) < Decimal('0.001'):
-            prep_qty = round(prep_qty)
+    if not isinstance(pack_size, Decimal):
+        pack_size = Decimal(str(pack_size))
+    if pack_size <= 0:
+        pack_size = Decimal('1')
+    prep_qty = stock_qty * pack_size
+    if abs(prep_qty - round(prep_qty)) < Decimal('0.0001'):
+        prep_qty = Decimal(str(int(round(prep_qty))))
     return prep_qty
 
 

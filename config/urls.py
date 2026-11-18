@@ -8,6 +8,7 @@ from dashboard.admin_views import (
     admin_dining_view,
     admin_inventory_save_api,
     admin_inventory_view,
+    admin_invoices_view,
     admin_live_api,
     admin_live_dashboard,
     admin_login_view,
@@ -17,6 +18,7 @@ from dashboard.admin_views import (
     admin_permissions_save_api,
     admin_permissions_view,
     admin_recipes_view,
+    admin_reports_view,
     admin_table_detail_api,
     admin_users_delete_api,
     admin_users_save_api,
@@ -51,6 +53,9 @@ urlpatterns = [
 
     path('admin/dining/', admin_dining_view, name='admin_dining'),
     path('admin/api/dining/save/', admin_dining_save_api, name='admin_dining_save_api'),
+
+    path('admin/invoices/', admin_invoices_view, name='admin_invoices'),
+    path('admin/reports/', admin_reports_view, name='admin_reports'),
 
     # Django Models Admin gốc (vẫn bảo toàn nguyên vẹn tại /admin/django/)
     path('admin/django/', admin.site.urls),

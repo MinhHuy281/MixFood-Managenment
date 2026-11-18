@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/issues/', views.stock_issues_api, name='issues_api'),
     path('api/adjustments/', views.stock_adjustments_api, name='adjustments_api'),
     path('api/ledger/', views.stock_ledger_api, name='ledger_api'),
+    path('api/products-availability/', views.products_availability_api, name='products_availability_api'),
     path('export/', views.stock_export_excel, name='export_excel'),
 
     # Quản lý kho hàng: Nhập kho & Xuất từ Thùng tách ra Đồ hộp / Suất chờ bán

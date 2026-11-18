@@ -930,3 +930,261 @@ def admin_dining_save_api(request):
         request=request,
     )
     return JsonResponse({'ok': True, 'message': msg})
+
+
+# 8. SỔ HÓA ĐƠN THANH TOÁN TOÀN DIỆN (/admin/invoices/)
+def admin_invoices_view(request):
+    """
+    Hiển thị toàn bộ Sổ hóa đơn thanh toán trên Mobile & Desktop cho Admin (/admin/invoices/).
+    Hỗ trợ lọc theo ngày, thu ngân, kiểu thanh toán, trạng thái, tìm kiếm và xuất Excel (CSV).
+    """
+    auth_check = _require_admin(request)
+    if auth_check:
+        return auth_check
+
+    import csv
+    from datetime import timedelta
+    from decimal import Decimal
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    from django.http import HttpResponse
+    from django.urls import reverse
+    from sales.models import Invoice, Order, Payment
+    from sales.views import _format_order_items
+
+    now = timezone.localtime()
+    today = now.date()
+
+    date_preset = request.GET.get('date', 'today').strip()
+    date_from_str = request.GET.get('date_from', '').strip()
+    date_to_str = request.GET.get('date_to', '').strip()
+    cashier_val = request.GET.get('cashier', 'all').strip() or 'all'
+    payment_method = request.GET.get('payment_method', 'all').strip() or 'all'
+    status_val = request.GET.get('status', 'paid').strip() or 'paid'
+    search_query = request.GET.get('q', '').strip()
+
+    def _parse_date(s):
+        if not s:
+            return None
+        for fmt in ('%Y-%m-%d', '%d/%m/%Y'):
+            try:
+                return datetime.strptime(s, fmt).date()
+            except ValueError:
+                pass
+        return None
+
+    date_from = _parse_date(date_from_str)
+    date_to = _parse_date(date_to_str)
+
+    if not date_from and not date_to:
+        if date_preset == 'today':
+            date_from = date_to = today
+        elif date_preset == 'yesterday':
+            date_from = date_to = today - timedelta(days=1)
+        elif date_preset == '7days':
+            date_from = today - timedelta(days=6)
+            date_to = today
+        elif date_preset == 'this_month':
+            date_from = today.replace(day=1)
+            date_to = today
+    else:
+        date_preset = 'custom'
+
+    qs = Invoice.objects.select_related(
+        'order', 'cashier', 'order__table', 'order__table__area'
+    ).prefetch_related('order__items', 'payments').order_by('-paid_at')
+
+    if date_from:
+        start_dt = timezone.make_aware(datetime.combine(date_from, time.min))
+        qs = qs.filter(paid_at__gte=start_dt)
+    if date_to:
+        end_dt = timezone.make_aware(datetime.combine(date_to + timedelta(days=1), time.min))
+        qs = qs.filter(paid_at__lt=end_dt)
+
+    if cashier_val and cashier_val != 'all':
+        if cashier_val.isdigit():
+            qs = qs.filter(cashier_id=int(cashier_val))
+        else:
+            qs = qs.filter(cashier__username__iexact=cashier_val)
+
+    if payment_method and payment_method != 'all':
+        qs = qs.filter(payments__method=payment_method).distinct()
+
+    if status_val == 'paid':
+        qs = qs.filter(status=Invoice.Status.PAID)
+    elif status_val == 'cancelled':
+        qs = qs.filter(status=Invoice.Status.CANCELLED)
+
+    if search_query:
+        qs = qs.filter(
+            Q(invoice_code__icontains=search_query)
+            | Q(cashier__username__icontains=search_query)
+            | Q(order__table__name__icontains=search_query)
+            | Q(order__items__product_name__icontains=search_query)
+        ).distinct()
+
+    if request.GET.get('export', '').strip().lower() in ('excel', 'csv'):
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        filename = f"Admin_Hoa_don_thanh_toan_{timezone.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response.write('\ufeff')
+        writer = csv.writer(response)
+        writer.writerow([
+            'Số HĐ', 'Thời gian', 'Nhân viên', 'Tiền món',
+            'Phụ thu', 'Giảm giá', 'VAT', 'Thành tiền', 'Kiểu thanh toán',
+            'Khu vực', 'Điểm bàn', 'Trạng thái', 'Các món / Ghi chú'
+        ])
+        for inv in qs:
+            table_name = inv.order.table.name if (inv.order and inv.order.table) else ('Mang về' if (inv.order and inv.order.order_type == Order.OrderType.TAKEAWAY) else '-')
+            area_name = inv.order.table.area.name if (inv.order and inv.order.table and inv.order.table.area) else ('Mang về' if (inv.order and inv.order.order_type == Order.OrderType.TAKEAWAY) else '-')
+            payment_str = ', '.join([p.get_method_display() for p in inv.payments.all()]) or 'Tiền mặt'
+            items_str = _format_order_items(inv.order, show_full_name=True)
+            time_str = timezone.localtime(inv.paid_at).strftime('%d/%m/%Y %H:%M') if inv.paid_at else '-'
+            writer.writerow([
+                inv.invoice_code,
+                time_str,
+                inv.cashier.get_full_name() or inv.cashier.username,
+                int(inv.subtotal),
+                int(inv.surcharge_amount),
+                int(inv.discount_amount),
+                int(inv.tax_amount),
+                int(inv.total_amount),
+                payment_str,
+                area_name,
+                table_name,
+                inv.get_status_display(),
+                items_str,
+            ])
+        return response
+
+    total_count = qs.count()
+    paid_qs = qs.filter(status=Invoice.Status.PAID)
+    total_revenue = paid_qs.aggregate(s=Sum('total_amount'))['s'] or Decimal('0')
+    discount_count = paid_qs.filter(discount_amount__gt=0).count()
+    discount_total = paid_qs.aggregate(s=Sum('discount_amount'))['s'] or Decimal('0')
+
+    paginator = Paginator(qs, 25)
+    page_num = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_num)
+    except (PageNotAnInteger, EmptyPage):
+        page_obj = paginator.page(1)
+
+    invoice_rows = []
+    for inv in page_obj.object_list:
+        table_name = inv.order.table.name if (inv.order and inv.order.table) else ('Mang về' if (inv.order and inv.order.order_type == Order.OrderType.TAKEAWAY) else '-')
+        area_name = inv.order.table.area.name if (inv.order and inv.order.table and inv.order.table.area) else ('Mang về' if (inv.order and inv.order.order_type == Order.OrderType.TAKEAWAY) else '-')
+        payment_str = ', '.join([p.get_method_display() for p in inv.payments.all()]) or 'Tiền mặt'
+        items_str = _format_order_items(inv.order, show_full_name=True)
+        invoice_rows.append({
+            'invoice_code': inv.invoice_code,
+            'paid_at_formatted': timezone.localtime(inv.paid_at).strftime('%H:%M %d/%m/%Y') if inv.paid_at else '-',
+            'cashier_name': (inv.cashier.get_full_name() or inv.cashier.username) if inv.cashier else 'Hệ thống',
+            'cashier_username': inv.cashier.username if inv.cashier else '',
+            'table_name': table_name,
+            'area_name': area_name,
+            'subtotal_fmt': _format_money(inv.subtotal),
+            'surcharge_fmt': _format_money(inv.surcharge_amount),
+            'discount_fmt': _format_money(inv.discount_amount),
+            'tax_fmt': _format_money(inv.tax_amount),
+            'total_fmt': _format_money(inv.total_amount),
+            'payment_str': payment_str,
+            'items_summary': items_str or '-',
+            'status': inv.status,
+            'status_display': inv.get_status_display(),
+            'print_url': reverse('sales:invoice_print', args=[inv.invoice_code]),
+        })
+
+    cashiers = User.objects.filter(is_active=True).order_by('username')
+    return render(request, 'dashboard/admin_pages/admin_invoices.html', {
+        'invoice_rows': invoice_rows,
+        'page_obj': page_obj,
+        'total_count': total_count,
+        'total_revenue_formatted': _format_money(total_revenue),
+        'discount_count': discount_count,
+        'discount_total_formatted': _format_money(discount_total),
+        'date_preset': date_preset,
+        'date_from': date_from.isoformat() if date_from else '',
+        'date_to': date_to.isoformat() if date_to else '',
+        'cashier_val': cashier_val,
+        'payment_method': payment_method,
+        'status_val': status_val,
+        'search_query': search_query,
+        'cashiers': cashiers,
+        'payment_choices': Payment.Method.choices,
+    })
+
+
+# 9. BÁO CÁO DOANH THU & CUỐI NGÀY (/admin/reports/)
+def admin_reports_view(request):
+    """
+    Hiển thị Báo cáo Doanh thu & Báo cáo Cuối ngày (theo ca thungan1, thungan2 & tổng hợp)
+    trên Mobile & Desktop cho Admin (/admin/reports/).
+    """
+    auth_check = _require_admin(request)
+    if auth_check:
+        return auth_check
+
+    from datetime import timedelta
+    from sales.statistics import get_sales_statistics_data, export_sales_statistics_csv
+    from sales.views import _compute_end_of_day_report_data
+
+    now = timezone.localtime()
+    today = now.date()
+
+    preset = request.GET.get('preset', 'today').strip()
+    from_str = request.GET.get('from', '').strip()
+    to_str = request.GET.get('to', '').strip()
+    cashier_filter = request.GET.get('cashier', '').strip()
+
+    def _parse_d(s):
+        if not s:
+            return None
+        try:
+            return datetime.strptime(s, '%Y-%m-%d').date()
+        except ValueError:
+            return None
+
+    start_date = _parse_d(from_str)
+    end_date = _parse_d(to_str)
+
+    if not start_date and not end_date:
+        if preset == 'yesterday':
+            start_date = end_date = today - timedelta(days=1)
+        elif preset == '7days':
+            start_date = today - timedelta(days=6)
+            end_date = today
+        elif preset == 'this_month':
+            start_date = today.replace(day=1)
+            end_date = today
+        else:
+            preset = 'today'
+            start_date = end_date = today
+    else:
+        preset = 'custom'
+        if not start_date:
+            start_date = end_date
+        if not end_date:
+            end_date = start_date
+
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    start_dt = timezone.make_aware(datetime.combine(start_date, time.min))
+    end_dt = timezone.make_aware(datetime.combine(end_date, time.max))
+    stats = get_sales_statistics_data(start_dt, end_dt, cashier_filter=cashier_filter)
+
+    if request.GET.get('export', '').strip().lower() in ('excel', 'csv'):
+        return export_sales_statistics_csv(stats)
+
+    eod = _compute_end_of_day_report_data(is_yesterday=(preset == 'yesterday'))
+    avg_order = (stats['net_revenue'] / stats['total_invoices']) if stats['total_invoices'] else 0
+
+    return render(request, 'dashboard/admin_pages/admin_reports.html', {
+        'preset': preset,
+        'from_date': start_date.isoformat(),
+        'to_date': end_date.isoformat(),
+        'cashier_filter': cashier_filter,
+        'stats': stats,
+        'eod': eod,
+        'avg_order_formatted': _format_money(avg_order),
+    })

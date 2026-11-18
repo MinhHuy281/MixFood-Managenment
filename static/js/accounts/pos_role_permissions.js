@@ -399,7 +399,7 @@
         // 8. Xem báo cáo bán hàng (view_sales_report)
         guardElementWithPermission('#open-guest-count-menu, .report-action[data-report="guest-count"]', 'view_sales_report', 'Lượng khách hôm nay');
         guardElementWithPermission('#open-invoice-report-menu', 'view_sales_report', 'Hóa đơn thanh toán');
-        guardElementWithPermission('#open-invoice-report-menu-detail', 'view_sales_report', 'Hàng bán chi tiết');
+        guardElementWithPermission('#open-invoice-report-menu-detail', 'manage_inventory', 'Hàng bán chi tiết');
         guardElementWithPermission('#open-revenue-time-menu', 'view_sales_report', 'Doanh thu (Theo thời gian)');
         guardElementWithPermission('#open-sales-stats-menu', 'view_sales_report', 'Thống kê bán hàng');
         guardElementWithPermission('#open-end-of-day-report-menu', 'view_sales_report', 'Báo cáo cuối ngày');

@@ -1,0 +1,270 @@
+<!-- # File này chịu trách nhiệm hiển thị Báo cáo Doanh thu & Báo cáo Cuối ngày trên Mobile & Desktop cho Admin (/admin/reports/). -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Báo cáo Doanh thu & Cuối ngày - Admin | MixFood 2026{% endblock %}
+{% block body_class %}admin-subpage-body{% endblock %}
+{% block page_class %}admin-subpage-shell admin-wide-shell{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard/admin_subpages.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block authenticated_header %}
+<!-- # Ẩn topbar POS để giữ trọn vẹn không gian Admin Dark Theme -->
+{% endblock %}
+
+{% block content %}
+<div class="admin-subpage-shell admin-wide-shell">
+    <!-- # Header Top Bar -->
+    <header class="admin-subpage-header">
+        <div class="admin-header-left">
+            <a href="{% url 'admin_live_dashboard' %}?tab=stats" class="admin-back-btn" title="Về tab Doanh số">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </a>
+            <div>
+                <h1 class="admin-subpage-title">Báo cáo Doanh thu & Cuối ngày</h1>
+                <span class="admin-subpage-badge">{{ from_date }} → {{ to_date }}</span>
+            </div>
+        </div>
+        <div class="admin-header-actions">
+            <a href="{% url 'admin_invoices' %}" class="admin-header-btn">🧾 Sổ hóa đơn</a>
+            <a href="{% url 'sales:end_of_day_print' %}?mode={% if preset == 'yesterday' %}detail_yesterday{% else %}summary{% endif %}" target="_blank" class="admin-header-btn">🖨️ In cuối ngày</a>
+            <a href="?from={{ from_date }}&to={{ to_date }}&cashier={{ cashier_filter }}&export=excel" class="admin-header-btn primary">📥 Xuất Excel</a>
+        </div>
+    </header>
+
+    <!-- # Bộ lọc Thời gian & Thu ngân -->
+    <div class="admin-toolbar-wrap">
+        <div class="admin-filter-scroll">
+            <a href="?preset=today&cashier={{ cashier_filter }}" class="admin-filter-pill {% if preset == 'today' %}active{% endif %}">📅 Hôm nay</a>
+            <a href="?preset=yesterday&cashier={{ cashier_filter }}" class="admin-filter-pill {% if preset == 'yesterday' %}active{% endif %}">⏪ Hôm qua</a>
+            <a href="?preset=7days&cashier={{ cashier_filter }}" class="admin-filter-pill {% if preset == '7days' %}active{% endif %}">🗓️ 7 ngày qua</a>
+            <a href="?preset=this_month&cashier={{ cashier_filter }}" class="admin-filter-pill {% if preset == 'this_month' %}active{% endif %}">📆 Tháng này</a>
+        </div>
+
+        <form method="get" action="{% url 'admin_reports' %}" class="admin-filter-row">
+            <input type="date" name="from" value="{{ from_date }}" class="admin-form-input" title="Từ ngày">
+            <input type="date" name="to" value="{{ to_date }}" class="admin-form-input" title="Đến ngày">
+            <select name="cashier" class="admin-form-select">
+                <option value="" {% if not cashier_filter %}selected{% endif %}>Tất cả thu ngân</option>
+                {% for c in stats.cashier_options %}
+                <option value="{{ c.username }}" {% if cashier_filter == c.username %}selected{% endif %}>{{ c.label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="admin-btn-save" style="height: 36px;">Xem báo cáo</button>
+        </form>
+    </div>
+
+    <!-- # 4 KPI Doanh thu chính -->
+    <div class="admin-kpi-grid">
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Doanh thu thuần</span>
+            <span class="admin-kpi-value emerald">{{ stats.net_revenue_formatted }}</span>
+        </div>
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Số hóa đơn / TB đơn</span>
+            <span class="admin-kpi-value blue">{{ stats.total_invoices }} đơn</span>
+            <span style="font-size: 11.5px; color: #94a3b8;">TB: {{ avg_order_formatted }}</span>
+        </div>
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Lợi nhuận gộp (DTT - GVH)</span>
+            <span class="admin-kpi-value emerald">{{ stats.gross_profit_formatted }}</span>
+            <span style="font-size: 11.5px; color: #94a3b8;">Giá vốn: {{ stats.total_cogs_formatted }}</span>
+        </div>
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Giảm giá ({{ stats.discount_invoice_count }} đơn)</span>
+            <span class="admin-kpi-value amber">{{ stats.total_discount_formatted }}</span>
+        </div>
+    </div>
+
+    <!-- # PHẦN BÁO CÁO CUỐI NGÀY (THEO CA THUNGAN1, THUNGAN2 & TỔNG HỢP) -->
+    <div class="admin-section-card">
+        <div class="admin-section-title">
+            <span>🌙 Báo cáo cuối ngày theo Ca làm việc ({{ eod.date_display }})</span>
+            <span style="font-size: 12px; color: #fbbf24;">Chưa thanh toán tại bàn: {{ eod.unpaid_count }} đơn ({{ eod.unpaid_amount_formatted }} đ)</span>
+        </div>
+        <div class="admin-three-col">
+            {% for sh in eod.shifts_data %}
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <strong style="color: #f8fafc; font-size: 13.5px;">{{ sh.shift_label }}</strong>
+                    <span class="admin-card-badge badge-blue">{{ sh.total_invoices }} đơn</span>
+                </div>
+                <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-bottom: 8px;">{{ sh.total_revenue_formatted }} đ</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; color: #cbd5e1;">
+                    <div>💵 Tiền mặt: <strong>{{ sh.payments_by_key.cash.amount_formatted }} đ</strong></div>
+                    <div>🏦 Thẻ / CK: <strong>{{ sh.payments_by_key.card.amount_formatted }} đ</strong></div>
+                    <div>📱 Ví điện tử: <strong>{{ sh.payments_by_key.e_wallet.amount_formatted }} đ</strong></div>
+                    <div>🏷️ Giảm giá: <strong>{{ sh.discount_total_formatted }} đ</strong></div>
+                </div>
+                <div style="margin-top: 6px; font-size: 11px; color: #94a3b8;">🕒 {{ sh.prev_shift_display }} → {{ sh.close_shift_display }}</div>
+            </div>
+            {% endfor %}
+            <div style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 10px; padding: 12px 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <strong style="color: #f8fafc; font-size: 13.5px;">{{ eod.shift_label }}</strong>
+                    <span class="admin-card-badge badge-green">{{ eod.total_invoices }} đơn</span>
+                </div>
+                <div style="font-size: 18px; font-weight: 800; color: #10b981; margin-bottom: 8px;">{{ eod.total_revenue_formatted }} đ</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; color: #cbd5e1;">
+                    <div>💵 Tiền mặt: <strong>{{ eod.payments_by_key.cash.amount_formatted }} đ</strong></div>
+                    <div>🏦 Thẻ / CK: <strong>{{ eod.payments_by_key.card.amount_formatted }} đ</strong></div>
+                    <div>📱 Ví điện tử: <strong>{{ eod.payments_by_key.e_wallet.amount_formatted }} đ</strong></div>
+                    <div>🏷️ Giảm giá: <strong>{{ eod.discount_total_formatted }} đ</strong></div>
+                </div>
+                <div style="margin-top: 6px; font-size: 11px; color: #94a3b8;">🕒 {{ eod.prev_shift_display }} → {{ eod.close_shift_display }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- # PHẦN THỐNG KÊ CHI TIẾT: THU NGÂN + THANH TOÁN & KHU VỰC + NHÓM MÓN -->
+    <div class="admin-two-col">
+        <!-- # Nhân viên & Khu vực -->
+        <div class="admin-section-card">
+            <h3 class="admin-section-title">👤 Doanh thu theo Thu ngân</h3>
+            <div class="admin-table-wrap">
+                <table class="admin-dark-table">
+                    <thead>
+                        <tr>
+                            <th>Thu ngân</th>
+                            <th class="text-right">Số HĐ</th>
+                            <th class="text-right">Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in stats.cashiers %}
+                        <tr>
+                            <td><strong>{{ c.name }}</strong></td>
+                            <td class="text-right">{{ c.count }}</td>
+                            <td class="text-right"><strong style="color: #10b981;">{{ c.revenue_formatted }}</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="admin-empty-state" style="padding: 18px;">Chưa có dữ liệu</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- # Kiểu thanh toán -->
+        <div class="admin-section-card">
+            <h3 class="admin-section-title">💳 Cơ cấu phương thức thanh toán</h3>
+            <div class="admin-table-wrap">
+                <table class="admin-dark-table">
+                    <thead>
+                        <tr>
+                            <th>Kiểu thanh toán</th>
+                            <th class="text-right">Số lượt</th>
+                            <th class="text-right">Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in stats.payments %}
+                        {% if p.count > 0 or p.revenue > 0 %}
+                        <tr>
+                            <td><strong>{{ p.name }}</strong></td>
+                            <td class="text-right">{{ p.count }}</td>
+                            <td class="text-right"><strong style="color: #38bdf8;">{{ p.revenue_formatted }}</strong></td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- # Nhóm món -->
+        <div class="admin-section-card">
+            <h3 class="admin-section-title">📂 Doanh thu theo Nhóm món</h3>
+            <div class="admin-table-wrap">
+                <table class="admin-dark-table">
+                    <thead>
+                        <tr>
+                            <th>Nhóm món</th>
+                            <th class="text-right">Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for g in stats.groups %}
+                        <tr>
+                            <td><strong>{{ g.name }}</strong></td>
+                            <td class="text-right"><strong style="color: #10b981;">{{ g.revenue_formatted }}</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="admin-empty-state" style="padding: 18px;">Chưa có dữ liệu</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- # Khu vực bàn -->
+        <div class="admin-section-card">
+            <h3 class="admin-section-title">🪑 Doanh thu theo Khu vực bàn</h3>
+            <div class="admin-table-wrap">
+                <table class="admin-dark-table">
+                    <thead>
+                        <tr>
+                            <th>Khu vực</th>
+                            <th class="text-right">Số HĐ</th>
+                            <th class="text-right">Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in stats.areas %}
+                        <tr>
+                            <td><strong>{{ a.name }}</strong></td>
+                            <td class="text-right">{{ a.count }}</td>
+                            <td class="text-right"><strong style="color: #38bdf8;">{{ a.revenue_formatted }}</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="admin-empty-state" style="padding: 18px;">Chưa có dữ liệu</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- # DANH SÁCH MÓN ĐÃ BÁN -->
+    <div class="admin-section-card">
+        <div class="admin-section-title">
+            <span>🍽️ Chi tiết các món đã bán</span>
+            <span style="font-size: 12px; color: #94a3b8;">{{ stats.dishes|length }} mặt hàng</span>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-dark-table">
+                <thead>
+                    <tr>
+                        <th>Mã</th>
+                        <th>Tên món</th>
+                        <th class="text-center">ĐVT</th>
+                        <th class="text-right">Số lượng</th>
+                        <th class="text-right">Tiền giảm</th>
+                        <th class="text-right">Doanh thu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in stats.dishes %}
+                    <tr>
+                        <td style="color: #94a3b8; font-weight: 700;">{{ d.code|default:d.mark }}</td>
+                        <td><strong>{{ d.name }}</strong></td>
+                        <td class="text-center">{{ d.unit }}</td>
+                        <td class="text-right"><strong>{{ d.quantity }}</strong></td>
+                        <td class="text-right" style="color: #fb7185;">{{ d.discount_amount_formatted }}</td>
+                        <td class="text-right"><strong style="color: #10b981;">{{ d.revenue_formatted }}</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="admin-empty-state">Chưa có món nào được bán trong khoảng thời gian này.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

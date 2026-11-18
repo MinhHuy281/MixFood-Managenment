@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from accounts.decorators import inventory_permission_required, role_required
 from catalog.models import Category, Ingredient, Product
@@ -104,7 +105,7 @@ def _ensure_sample_ingredients_exist():
         Ingredient.objects.get_or_create(code=d['code'], defaults=d)
 
 
-def _format_xnt_qty(val, unit, pack_size, unpacked_unit, mode='base'):
+def _format_xnt_qty(val, unit, pack_size, unpacked_unit, mode='base', ing_code='', ing_name=''):
     # Định dạng số lượng Xuất - Nhập - Tồn trực quan kèm đơn vị (Thùng/Kg/Lít và quy đổi lon/hộp/g/ml).
     v = float(val or 0)
     if abs(v) < 1e-6:
@@ -118,6 +119,8 @@ def _format_xnt_qty(val, unit, pack_size, unpacked_unit, mode='base'):
     sub_lower = sub.lower()
     psz = float(pack_size or 1)
     is_weight_vol = u_lower in ('kg', 'lít', 'lit', 'l')
+    code_up = (ing_code or '').strip().upper()
+    name_low = (ing_name or '').strip().lower()
 
     def _fmt_num(num):
         if abs(num - round(num)) <= 0.05 and num >= 0.95:
@@ -127,6 +130,31 @@ def _format_xnt_qty(val, unit, pack_size, unpacked_unit, mode='base'):
             if s and s != '0':
                 return s
         return f'{num:g}'
+
+    def _infer_container_measure(qty_val):
+        container_words = ('hộp', 'chai', 'hũ', 'lọ', 'bịch', 'túi', 'gói', 'can')
+        if not any(w == sub_lower or sub_lower.startswith(w) for w in container_words):
+            return None
+        if code_up == 'NL-SUA' or 'sữa đặc' in name_low:
+            factor, u_out = 380.0, 'g'
+        elif code_up == 'NL-TUONGOT' or 'tương ớt' in name_low:
+            factor, u_out = 270.0, 'g'
+        elif code_up == 'NL-SOTMAYO' or 'mayonnaise' in name_low:
+            factor, u_out = 300.0, 'g'
+        elif code_up == 'NL-BOSUA' or 'bơ lạt' in name_low:
+            factor, u_out = 200.0, 'g'
+        elif code_up in ('NL-TRATHAID', 'NL-TRATHAIX', 'NL-TRADAO') or 'trà thái' in name_low or 'trà đào' in name_low:
+            factor, u_out = 400.0, 'g'
+        elif code_up == 'NL-DAUAN' or 'dầu ăn' in name_low:
+            factor, u_out = 5000.0, 'ml'
+        elif any(k in name_low for k in ('nước', 'mắm', 'sữa tươi', 'dầu', 'cốt', 'giấm', 'gia vị gỏi', 'sốt gỏi')):
+            factor, u_out = 1000.0, 'ml'
+        else:
+            factor, u_out = 1000.0, 'g'
+        total = int(round(qty_val * factor))
+        if total < 1:
+            total = 1
+        return f'{total} {u_out}'
 
     def _try_extract_sub_measure(sub_label, qty_val):
         import re
@@ -154,12 +182,10 @@ def _format_xnt_qty(val, unit, pack_size, unpacked_unit, mode='base'):
     if is_weight_vol:
         if abs_v < 1:
             if u_lower == 'kg':
-                g_val = round(abs_v * 1000, 1)
-                g_fmt = f'{g_val:.1f}'.rstrip('0').rstrip('.')
-                return f'{sign}{g_fmt} g'
-            ml_val = round(abs_v * 1000, 1)
-            ml_fmt = f'{ml_val:.1f}'.rstrip('0').rstrip('.')
-            return f'{sign}{ml_fmt} ml'
+                g_val = max(1, int(round(abs_v * 1000)))
+                return f'{sign}{g_val} g'
+            ml_val = max(1, int(round(abs_v * 1000)))
+            return f'{sign}{ml_val} ml'
 
         base_s = f'{abs_v:.3f}'.rstrip('0').rstrip('.')
         base_str = f'{sign}{base_s} {u}'.strip()
@@ -176,7 +202,16 @@ def _format_xnt_qty(val, unit, pack_size, unpacked_unit, mode='base'):
                 extracted = _try_extract_sub_measure(sub, sub_qty)
                 if extracted:
                     return f'{sign}{extracted}'
-            sub_fmt = _fmt_num(sub_qty)
+                inferred = _infer_container_measure(sub_qty)
+                if inferred:
+                    return f'{sign}{inferred}'
+            whole_sub = int(sub_qty)
+            frac_sub = sub_qty - whole_sub
+            if whole_sub >= 1 and frac_sub > 0.05:
+                rem_measure = _try_extract_sub_measure(sub, frac_sub) or _infer_container_measure(frac_sub)
+                if rem_measure:
+                    return f'{sign}{whole_sub} {sub} {rem_measure}'
+            sub_fmt = str(max(1, int(round(sub_qty)))) if sub_qty >= 0.95 else _fmt_num(sub_qty)
             return f'{sign}{sub_fmt} {sub}'
 
         whole = int(abs_v)
@@ -341,25 +376,25 @@ def _compute_xnt_report(start_date, end_date, group=None, query=None, low_stock_
             'average_cost': float(cost),
             'cost_formatted': f'{cost:,.0f}'.replace(',', '.'),
             'opening_stock': float(opening_stock),
-            'opening_stock_formatted': _format_xnt_qty(opening_stock, ing.unit, pack_sz, ing.unpacked_unit, mode='base'),
+            'opening_stock_formatted': _format_xnt_qty(opening_stock, ing.unit, pack_sz, ing.unpacked_unit, mode='base', ing_code=ing.code, ing_name=ing.name),
             'opening_val': float(opening_val),
             'opening_val_formatted': f'{opening_val:,.0f}'.replace(',', '.'),
             'receipt_qty': float(receipt_qty),
-            'receipt_qty_formatted': _format_xnt_qty(receipt_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='base'),
+            'receipt_qty_formatted': _format_xnt_qty(receipt_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='base', ing_code=ing.code, ing_name=ing.name),
             'receipt_val': float(receipt_val),
             'receipt_val_formatted': f'{receipt_val:,.0f}'.replace(',', '.'),
             'sale_qty': float(sale_qty),
-            'sale_qty_formatted': _format_xnt_qty(sale_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='sale'),
+            'sale_qty_formatted': _format_xnt_qty(sale_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='sale', ing_code=ing.code, ing_name=ing.name),
             'sale_val': float(sale_val),
             'sale_val_formatted': f'{sale_val:,.0f}'.replace(',', '.'),
             'issue_qty': float(issue_qty),
-            'issue_qty_formatted': _format_xnt_qty(issue_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='issue'),
+            'issue_qty_formatted': _format_xnt_qty(issue_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='issue', ing_code=ing.code, ing_name=ing.name),
             'issue_val': float(issue_val),
             'issue_val_formatted': f'{issue_val:,.0f}'.replace(',', '.'),
             'adjust_qty': float(adjust_qty),
-            'adjust_qty_formatted': _format_xnt_qty(adjust_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='base'),
+            'adjust_qty_formatted': _format_xnt_qty(adjust_qty, ing.unit, pack_sz, ing.unpacked_unit, mode='base', ing_code=ing.code, ing_name=ing.name),
             'closing_stock': float(closing_stock),
-            'closing_stock_formatted': _format_xnt_qty(closing_stock, ing.unit, pack_sz, ing.unpacked_unit, mode='base'),
+            'closing_stock_formatted': _format_xnt_qty(closing_stock, ing.unit, pack_sz, ing.unpacked_unit, mode='base', ing_code=ing.code, ing_name=ing.name),
             'closing_val': float(closing_val),
             'closing_val_formatted': f'{closing_val:,.0f}'.replace(',', '.'),
             'minimum_stock': float(ing.minimum_stock),
@@ -1509,3 +1544,15 @@ def warehouse_manage_action_api(request):
         return JsonResponse({'ok': False, 'error': msg}, status=400)
     except Exception as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+
+
+@login_required
+@require_GET
+def products_availability_api(request):
+    """API trả về số phần còn lại và trạng thái hết nguyên liệu của từng món trên Menu POS."""
+    from .services import get_products_availability
+    avail = get_products_availability()
+    return JsonResponse({
+        'ok': True,
+        'availability': {str(k): v for k, v in avail.items()},
+    })

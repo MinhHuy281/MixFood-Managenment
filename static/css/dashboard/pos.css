@@ -1037,6 +1037,54 @@
     display: none !important;
 }
 
+/* Out-of-stock & Remaining Servings Hint on Menu Dish Cards */
+.dish.is-out-of-stock {
+    opacity: 0.48;
+    filter: grayscale(0.45);
+    background: #f8fafc;
+    border-style: dashed;
+    border-color: #cbd5e1;
+}
+
+.dish.is-out-of-stock:hover {
+    opacity: 0.62;
+    border-color: #ef4444;
+    transform: none;
+}
+
+.dish.is-out-of-stock .dish-add-pill {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+}
+
+.dish-stock-hint {
+    margin-top: 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.dish-stock-hint.is-available {
+    color: #059669;
+}
+
+.dish-stock-hint.is-low {
+    color: #d97706;
+}
+
+.dish-stock-hint.is-empty {
+    color: #dc2626;
+}
+
+.btn-action-collapse svg {
+    transition: transform 0.2s ease;
+}
+
+.btn-action-collapse.is-menu-closed svg {
+    transform: rotate(180deg);
+}
+
 /* Vertical Category Rail */
 .menu-categories {
     width: 76px;
@@ -1356,6 +1404,64 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Floating Liquid Glass Tooltip hiển thị tên món đầy đủ khi hover */
+.pos-dish-tooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(241, 245, 249, 0.72));
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    color: #0f172a;
+    font-family: var(--font-heading);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    padding: 7px 13px;
+    border-radius: 12px;
+    max-width: 280px;
+    white-space: normal;
+    word-break: break-word;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+        0 12px 28px -6px rgba(15, 23, 42, 0.18),
+        0 2px 6px rgba(15, 23, 42, 0.06),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    opacity: 0;
+    transform: translateY(5px) scale(0.95);
+    transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pos-dish-tooltip.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.pos-dish-tooltip::after {
+    content: '';
+    position: absolute;
+    left: var(--arrow-left, 50%);
+    bottom: -5px;
+    transform: translateX(-50%) rotate(45deg);
+    width: 9px;
+    height: 9px;
+    background: rgba(245, 248, 252, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid rgba(255, 255, 255, 0.75);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.pos-dish-tooltip.is-bottom::after {
+    bottom: auto;
+    top: -5px;
+    border-right: none;
+    border-bottom: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.75);
+    border-top: 1px solid rgba(255, 255, 255, 0.75);
 }
 
 .dish-meta {

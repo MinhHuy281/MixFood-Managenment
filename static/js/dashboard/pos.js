@@ -383,6 +383,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (menuColumn) menuColumn.hidden = !unlocked;
         if (posLayout) posLayout.classList.toggle('menu-visible', unlocked);
         if (menuColumn) menuColumn.classList.toggle('menu-locked', !unlocked);
+        const collapseOrderBtn = document.querySelector('#collapse-order-menu');
+        if (collapseOrderBtn) {
+            collapseOrderBtn.classList.toggle('is-menu-closed', !unlocked);
+            collapseOrderBtn.title = unlocked ? 'Đóng thực đơn' : 'Mở thực đơn';
+        }
         if (selectionActions) selectionActions.hidden = !previewedTable || Boolean(selectedTableId);
         if (orderOpenActions) orderOpenActions.hidden = !selectedTableId;
         if (selectedTableId && orderMode) {
@@ -394,6 +399,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     };
+
+    const collapseMenuBtn = document.querySelector('.collapse-menu');
+    collapseMenuBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setMenuUnlocked(false);
+    });
 
     const hasUnsentItems = () => {
         if (!cart || !cart.size) return false;
@@ -1276,6 +1288,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 syncMergedTableBlankStates();
             }
             closePaymentDialog();
+            refreshDishAvailability();
             const printCheckbox = document.querySelector('#print-invoice');
             const shouldPrintBill = printCheckbox ? printCheckbox.checked : true;
             if (shouldPrintBill && result.bill && typeof window.printPosThermalBill === 'function') {
@@ -1289,8 +1302,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.location.reload();
             }
         } catch (error) {
-            systemNotice.textContent = error.message;
-            systemNotice.hidden = false;
+            showToast(error.message || 'Không thể hoàn tất thanh toán.');
             paymentConfirm.disabled = false;
         }
     });
@@ -1574,7 +1586,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const invoiceActionMessages = {
         print: 'Đang in lại hóa đơn.',
-        complete: 'Hóa đơn đã được đánh dấu hoàn tất thanh toán.',
         summary: 'Đã chọn tổng hợp hóa đơn.',
     };
 
@@ -1870,6 +1881,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             discount_percent: Number(item.discount_percent) || 0,
                             discount_amount: Number(item.discount_amount) || 0,
                             quantity: Number(item.quantity) || 1,
+                            sent_quantity: Number(item.quantity) || 1,
                             note: item.note || '',
                         });
                     }
@@ -1897,6 +1909,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (result.activity_log) {
                 prependActivityLogRow(result.activity_log);
             }
+            refreshDishAvailability();
         } catch (err) {
             showToast(err.message || 'Lỗi kết nối khi hoàn tác thanh toán.');
             undoPaymentYesBtn.disabled = false;
@@ -2322,7 +2335,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (selectedTableId) setMenuUnlocked(true);
     });
-    document.querySelector('#collapse-order-menu')?.addEventListener('click', () => setMenuUnlocked(false));
+    document.querySelector('#collapse-order-menu')?.addEventListener('click', () => {
+        if (!selectedTableId && previewedTable) {
+            openSelectedTable(previewedTable, { unlockMenu: true });
+            return;
+        }
+        setMenuUnlocked(!menuUnlocked);
+    });
     selectionPrimaryAction?.addEventListener('click', () => {
         if (!selectedTableId && previewedTable) {
             openSelectedTable(previewedTable, { unlockMenu: true });
@@ -2591,8 +2610,152 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const applyDishAvailabilityMap = (availMap) => {
+        if (!availMap || typeof availMap !== 'object') return;
+        document.querySelectorAll('.dish').forEach((dishBtn) => {
+            const pid = String(dishBtn.dataset.productId || '');
+            const info = availMap[pid];
+            const hintEl = dishBtn.querySelector('.dish-stock-hint');
+            const pillEl = dishBtn.querySelector('.dish-add-pill');
+            const unitLabel = (dishBtn.dataset.unit || 'phần').toLowerCase();
+
+            if (!info || !info.has_recipe) {
+                dishBtn.classList.remove('is-out-of-stock');
+                dishBtn.dataset.outOfStock = '0';
+                dishBtn.dataset.availableServings = '';
+                dishBtn.dataset.missingIngredients = '';
+                if (hintEl) {
+                    hintEl.hidden = true;
+                    hintEl.textContent = '';
+                    hintEl.className = 'dish-stock-hint is-untracked';
+                }
+                if (pillEl) pillEl.textContent = '+';
+                return;
+            }
+
+            const isOut = Boolean(info.is_out_of_stock);
+            const servings = Number(info.available_servings) || 0;
+            const missingText = Array.isArray(info.missing_ingredients) ? info.missing_ingredients.join(', ') : '';
+
+            dishBtn.classList.toggle('is-out-of-stock', isOut);
+            dishBtn.dataset.outOfStock = isOut ? '1' : '0';
+            dishBtn.dataset.availableServings = String(servings);
+            dishBtn.dataset.missingIngredients = missingText;
+
+            if (hintEl) {
+                hintEl.hidden = false;
+                if (isOut) {
+                    hintEl.className = 'dish-stock-hint is-empty';
+                    hintEl.textContent = 'Hết nguyên liệu';
+                } else if (servings <= 5) {
+                    hintEl.className = 'dish-stock-hint is-low';
+                    hintEl.textContent = `Còn ~${servings} ${unitLabel}`;
+                } else {
+                    hintEl.className = 'dish-stock-hint is-available';
+                    hintEl.textContent = `Còn ~${servings} ${unitLabel}`;
+                }
+            }
+            if (pillEl) {
+                pillEl.textContent = isOut ? '!' : '+';
+            }
+        });
+    };
+
+    const refreshDishAvailability = async () => {
+        try {
+            const resp = await fetch('/inventory/api/products-availability/', { cache: 'no-store' });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (data && data.ok && data.availability) {
+                applyDishAvailabilityMap(data.availability);
+            }
+        } catch (_err) {
+            // Bỏ qua lỗi mạng tạm thời khi đồng bộ tồn món
+        }
+    };
+    window.refreshPosDishAvailability = refreshDishAvailability;
+
+    // Tự động đồng bộ lại trạng thái còn món / hết món khi đóng modal Kho hàng hoặc Định lượng
+    ['modal-inventory-manager', 'pos-recipe-admin-modal'].forEach((modalId) => {
+        const modalEl = document.getElementById(modalId);
+        if (!modalEl) return;
+        const observer = new MutationObserver(() => {
+            if (modalEl.hidden) {
+                refreshDishAvailability();
+            }
+        });
+        observer.observe(modalEl, { attributes: true, attributeFilter: ['hidden'] });
+    });
+
+    // Floating Tooltip hiển thị đầy đủ tên món khi di chuột vào thẻ món trên Menu gọi món
+    const dishTooltip = (() => {
+        let el = document.getElementById('pos-dish-tooltip');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'pos-dish-tooltip';
+            el.className = 'pos-dish-tooltip';
+            el.setAttribute('role', 'tooltip');
+            el.hidden = true;
+            document.body.appendChild(el);
+        }
+        return el;
+    })();
+
+    const hideDishTooltip = () => {
+        dishTooltip.classList.remove('is-visible');
+        dishTooltip.hidden = true;
+    };
+
+    const showDishTooltip = (dishButton) => {
+        const fullName = (dishButton.dataset.dish || dishButton.querySelector('.dish-name')?.textContent || '').trim();
+        if (!fullName) return;
+
+        dishTooltip.textContent = fullName;
+        dishTooltip.classList.remove('is-bottom', 'is-visible');
+        dishTooltip.hidden = false;
+
+        const targetEl = dishButton.querySelector('.dish-name') || dishButton;
+        const rect = targetEl.getBoundingClientRect();
+        const tipRect = dishTooltip.getBoundingClientRect();
+        const gap = 8;
+
+        let top = rect.top - tipRect.height - gap;
+        let isBottom = false;
+        if (top < 8) {
+            top = rect.bottom + gap;
+            isBottom = true;
+        }
+
+        const centerX = rect.left + rect.width / 2;
+        const minLeft = 8;
+        const maxLeft = Math.max(minLeft, window.innerWidth - tipRect.width - 8);
+        const left = Math.min(maxLeft, Math.max(minLeft, centerX - tipRect.width / 2));
+        const arrowLeft = Math.min(tipRect.width - 12, Math.max(12, centerX - left));
+
+        dishTooltip.style.top = `${Math.round(top)}px`;
+        dishTooltip.style.left = `${Math.round(left)}px`;
+        dishTooltip.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
+        dishTooltip.classList.toggle('is-bottom', isBottom);
+        dishTooltip.classList.add('is-visible');
+    };
+
+    document.querySelector('#dish-grid')?.addEventListener('scroll', hideDishTooltip, { passive: true });
+
     document.querySelectorAll('.dish').forEach((dishButton) => {
+        dishButton.addEventListener('mouseenter', () => showDishTooltip(dishButton));
+        dishButton.addEventListener('mouseleave', hideDishTooltip);
         dishButton.addEventListener('click', () => {
+            hideDishTooltip();
+            if (dishButton.classList.contains('is-out-of-stock') || dishButton.dataset.outOfStock === '1') {
+                const dName = dishButton.dataset.dish || 'Món này';
+                const missing = dishButton.dataset.missingIngredients;
+                showToast(
+                    missing
+                        ? `Món "${dName}" hiện đã hết nguyên liệu (${missing}). Vui lòng nhập thêm vào kho!`
+                        : `Món "${dName}" hiện đã hết nguyên liệu. Vui lòng nhập thêm vào kho!`
+                );
+                return;
+            }
             if (!selectedTableId) {
                 if (previewedTable) {
                     openSelectedTable(previewedTable, { unlockMenu: true });

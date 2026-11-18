@@ -1,0 +1,205 @@
+<!-- # File này chịu trách nhiệm hiển thị Sổ hóa đơn thanh toán toàn diện trên Mobile & Desktop cho Admin (/admin/invoices/). -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sổ hóa đơn thanh toán - Admin | MixFood 2026{% endblock %}
+{% block body_class %}admin-subpage-body{% endblock %}
+{% block page_class %}admin-subpage-shell admin-wide-shell{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard/admin_subpages.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block authenticated_header %}
+<!-- # Ẩn topbar POS để giữ trọn vẹn không gian Admin Dark Theme -->
+{% endblock %}
+
+{% block content %}
+<div class="admin-subpage-shell admin-wide-shell">
+    <!-- # Header Top Bar -->
+    <header class="admin-subpage-header">
+        <div class="admin-header-left">
+            <a href="{% url 'admin_live_dashboard' %}?tab=stats" class="admin-back-btn" title="Về tab Doanh số">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </a>
+            <div>
+                <h1 class="admin-subpage-title">Sổ hóa đơn thanh toán</h1>
+                <span class="admin-subpage-badge">{{ total_count }} hóa đơn</span>
+            </div>
+        </div>
+        <div class="admin-header-actions">
+            <a href="{% url 'admin_reports' %}" class="admin-header-btn">📊 Báo cáo doanh thu</a>
+            <a href="?date={{ date_preset }}&date_from={{ date_from }}&date_to={{ date_to }}&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}&export=excel" class="admin-header-btn primary">📥 Xuất Excel</a>
+        </div>
+    </header>
+
+    <!-- # KPI Tổng hợp -->
+    <div class="admin-kpi-grid">
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Tổng số hóa đơn</span>
+            <span class="admin-kpi-value blue">{{ total_count }} đơn</span>
+        </div>
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Tổng doanh thu thực thu</span>
+            <span class="admin-kpi-value emerald">{{ total_revenue_formatted }}</span>
+        </div>
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Số đơn có giảm giá</span>
+            <span class="admin-kpi-value amber">{{ discount_count }} đơn</span>
+        </div>
+        <div class="admin-kpi-box">
+            <span class="admin-kpi-label">Tổng tiền giảm giá</span>
+            <span class="admin-kpi-value rose">{{ discount_total_formatted }}</span>
+        </div>
+    </div>
+
+    <!-- # Toolbar Bộ lọc -->
+    <div class="admin-toolbar-wrap">
+        <div class="admin-filter-scroll">
+            <a href="?date=today&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-filter-pill {% if date_preset == 'today' %}active{% endif %}">📅 Hôm nay</a>
+            <a href="?date=yesterday&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-filter-pill {% if date_preset == 'yesterday' %}active{% endif %}">⏪ Hôm qua</a>
+            <a href="?date=7days&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-filter-pill {% if date_preset == '7days' %}active{% endif %}">🗓️ 7 ngày qua</a>
+            <a href="?date=this_month&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-filter-pill {% if date_preset == 'this_month' %}active{% endif %}">📆 Tháng này</a>
+            <a href="?date=all&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-filter-pill {% if date_preset == 'all' %}active{% endif %}">🌐 Toàn thời gian</a>
+        </div>
+
+        <form method="get" action="{% url 'admin_invoices' %}" class="admin-filter-row">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="🔍 Tìm mã HĐ, bàn, món, thu ngân..." class="admin-form-input" style="flex: 1 1 200px;">
+            <input type="date" name="date_from" value="{{ date_from }}" class="admin-form-input" title="Từ ngày">
+            <input type="date" name="date_to" value="{{ date_to }}" class="admin-form-input" title="Đến ngày">
+            <select name="cashier" class="admin-form-select">
+                <option value="all" {% if cashier_val == 'all' %}selected{% endif %}>Tất cả thu ngân</option>
+                {% for u in cashiers %}
+                <option value="{{ u.username }}" {% if cashier_val == u.username %}selected{% endif %}>{{ u.get_full_name|default:u.username }} ({{ u.username }})</option>
+                {% endfor %}
+            </select>
+            <select name="payment_method" class="admin-form-select">
+                <option value="all" {% if payment_method == 'all' %}selected{% endif %}>Tất cả thanh toán</option>
+                {% for code, label in payment_choices %}
+                <option value="{{ code }}" {% if payment_method == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="status" class="admin-form-select">
+                <option value="paid" {% if status_val == 'paid' %}selected{% endif %}>Đã thanh toán</option>
+                <option value="cancelled" {% if status_val == 'cancelled' %}selected{% endif %}>Đã hủy</option>
+                <option value="all" {% if status_val == 'all' %}selected{% endif %}>Tất cả trạng thái</option>
+            </select>
+            <button type="submit" class="admin-btn-save" style="height: 36px;">Lọc dữ liệu</button>
+        </form>
+    </div>
+
+    <!-- # DESKTOP VIEW: Bảng Sổ hóa đơn chi tiết -->
+    <div class="admin-section-card admin-desktop-only">
+        <div class="admin-table-wrap">
+            <table class="admin-dark-table">
+                <thead>
+                    <tr>
+                        <th>Số HĐ</th>
+                        <th>Thời gian</th>
+                        <th>Thu ngân</th>
+                        <th>Bàn / Khu vực</th>
+                        <th class="text-right">Tiền món</th>
+                        <th class="text-right">Giảm / Phụ thu</th>
+                        <th class="text-right">Thành tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Các món / Chi tiết</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in invoice_rows %}
+                    <tr>
+                        <td>
+                            <strong style="color: #38bdf8;">{{ inv.invoice_code }}</strong>
+                            <div>
+                                <span class="admin-card-badge {% if inv.status == 'paid' %}badge-green{% else %}badge-red{% endif %}" style="margin-top: 4px; display: inline-block;">
+                                    {{ inv.status_display }}
+                                </span>
+                            </div>
+                        </td>
+                        <td style="white-space: nowrap; color: #cbd5e1;">{{ inv.paid_at_formatted }}</td>
+                        <td>
+                            <strong>{{ inv.cashier_name }}</strong>
+                            {% if inv.cashier_username %}<div style="font-size: 11px; color: #94a3b8;">@{{ inv.cashier_username }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ inv.table_name }}</strong>
+                            <div style="font-size: 11px; color: #94a3b8;">{{ inv.area_name }}</div>
+                        </td>
+                        <td class="text-right">{{ inv.subtotal_fmt }}</td>
+                        <td class="text-right" style="font-size: 12px;">
+                            {% if inv.discount_fmt != '0 đ' %}<div style="color: #fb7185;">-{{ inv.discount_fmt }}</div>{% endif %}
+                            {% if inv.surcharge_fmt != '0 đ' %}<div style="color: #fbbf24;">+{{ inv.surcharge_fmt }}</div>{% endif %}
+                            {% if inv.discount_fmt == '0 đ' and inv.surcharge_fmt == '0 đ' %}<span style="color: #64748b;">-</span>{% endif %}
+                        </td>
+                        <td class="text-right"><strong style="color: #10b981; font-size: 13.5px;">{{ inv.total_fmt }}</strong></td>
+                        <td><span class="admin-card-badge badge-blue">{{ inv.payment_str }}</span></td>
+                        <td style="max-width: 280px; font-size: 12px; color: #cbd5e1; line-height: 1.4;">{{ inv.items_summary }}</td>
+                        <td class="text-center">
+                            <a href="{{ inv.print_url }}" target="_blank" class="admin-header-btn" style="padding: 5px 10px; font-size: 11.5px;">🖨️ Xem / In</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="admin-empty-state">Không có hóa đơn nào phù hợp điều kiện lọc.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- # MOBILE VIEW: Card List -->
+    <div class="admin-content-area admin-mobile-only">
+        <div class="admin-card-list">
+            {% for inv in invoice_rows %}
+            <div class="admin-card">
+                <div class="admin-card-top">
+                    <div>
+                        <h3 class="admin-card-title">
+                            <span>🧾</span>
+                            <span style="color: #38bdf8;">{{ inv.invoice_code }}</span>
+                        </h3>
+                        <span class="admin-card-subtitle">{{ inv.paid_at_formatted }} • {{ inv.cashier_name }}</span>
+                    </div>
+                    <div style="text-align: right;">
+                        <strong style="color: #10b981; font-size: 15px;">{{ inv.total_fmt }}</strong>
+                        <div>
+                            <span class="admin-card-badge {% if inv.status == 'paid' %}badge-green{% else %}badge-red{% endif %}">{{ inv.status_display }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.45;">
+                    <div><strong>Bàn:</strong> {{ inv.table_name }} ({{ inv.area_name }}) • <strong>TT:</strong> {{ inv.payment_str }}</div>
+                    <div style="margin-top: 4px; color: #94a3b8;">{{ inv.items_summary }}</div>
+                </div>
+                <div class="admin-card-actions" style="justify-content: flex-end;">
+                    <a href="{{ inv.print_url }}" target="_blank" class="admin-header-btn" style="padding: 6px 12px; font-size: 12px;">🖨️ Xem / In hóa đơn</a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="admin-empty-state">Không có hóa đơn nào phù hợp điều kiện lọc.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- # Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="admin-section-card">
+        <div class="admin-pagination" style="margin-top: 0; padding-top: 0; border-top: none;">
+            <span>Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} (Tổng {{ total_count }} hóa đơn)</span>
+            <div class="admin-page-btns">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&date={{ date_preset }}&date_from={{ date_from }}&date_to={{ date_to }}&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-header-btn">« Trước</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&date={{ date_preset }}&date_from={{ date_from }}&date_to={{ date_to }}&cashier={{ cashier_val }}&payment_method={{ payment_method }}&status={{ status_val }}&q={{ search_query|urlencode }}" class="admin-header-btn">Sau »</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

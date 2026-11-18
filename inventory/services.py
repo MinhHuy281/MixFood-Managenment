@@ -83,9 +83,7 @@ def deduct_for_sale(order_items, user, reference_id):
 
         if curr_prep >= req_prep and curr_prep > 0:
             # Trừ hoàn toàn từ lượng đã xuất ra chờ bán (prep_stock)
-            ingredient.prep_stock = curr_prep - req_prep
-            if pack_size == int(pack_size):
-                ingredient.prep_stock = Decimal(str(int(round(float(ingredient.prep_stock)))))
+            ingredient.prep_stock = (curr_prep - req_prep).quantize(Decimal('0.001'))
             ingredient.save(update_fields=('prep_stock', 'updated_at'))
             prep_fmt = f'{int(req_prep)}' if req_prep == int(req_prep) else f'{req_prep:.2f}'.rstrip('0').rstrip('.')
             transactions.append(StockTransaction.objects.create(
@@ -225,12 +223,8 @@ def restore_stock_for_cancelled_sale(order_id, user=None, reason=''):
                         pass
                 if exact_prep is None:
                     exact_prep = restore_qty * pack_size
-                if pack_size == int(pack_size):
-                    exact_prep = Decimal(str(int(round(float(exact_prep)))))
 
-                ing.prep_stock = (ing.prep_stock or Decimal('0')) + exact_prep
-                if pack_size == int(pack_size):
-                    ing.prep_stock = Decimal(str(int(round(float(ing.prep_stock)))))
+                ing.prep_stock = ((ing.prep_stock or Decimal('0')) + exact_prep).quantize(Decimal('0.001'))
                 ing.save(update_fields=('prep_stock', 'updated_at'))
             else:
                 ing.current_stock += restore_qty
@@ -297,12 +291,8 @@ def adjust_stock_for_invoice_edit(order, user=None, reason=''):
                             pass
                     if exact_prep is None:
                         exact_prep = restore_qty * pack_size
-                    if pack_size == int(pack_size):
-                        exact_prep = Decimal(str(int(round(float(exact_prep)))))
 
-                    ing.prep_stock = (ing.prep_stock or Decimal('0')) + exact_prep
-                    if pack_size == int(pack_size):
-                        ing.prep_stock = Decimal(str(int(round(float(ing.prep_stock)))))
+                    ing.prep_stock = ((ing.prep_stock or Decimal('0')) + exact_prep).quantize(Decimal('0.001'))
                     ing.save(update_fields=('prep_stock', 'updated_at'))
                 else:
                     ing.current_stock += restore_qty
@@ -618,3 +608,51 @@ def create_and_confirm_adjustment(user, note, items_data, request=None):
     )
 
     return adjustment
+
+
+def get_products_availability(product_ids=None):
+    """Tính số phần còn lại có thể bán và trạng thái hết nguyên liệu cho từng món theo Định lượng (Recipe) & tồn kho hiện tại."""
+    recipe_qs = RecipeItem.objects.filter(recipe__is_active=True).select_related('recipe', 'ingredient')
+    if product_ids is not None:
+        recipe_qs = recipe_qs.filter(recipe__product_id__in=product_ids)
+
+    grouped = {}
+    for ri in recipe_qs:
+        pid = ri.recipe.product_id
+        grouped.setdefault(pid, []).append(ri)
+
+    availability = {}
+    for pid, items in grouped.items():
+        min_servings = None
+        missing = []
+        for ri in items:
+            ing = ri.ingredient
+            if ing is None:
+                continue
+            pack_size = ing.pack_size if ing.pack_size and ing.pack_size > 0 else Decimal('1')
+            prep_in_stock = (ing.prep_stock or Decimal('0')) / pack_size
+            total_avail = (ing.current_stock or Decimal('0')) + prep_in_stock
+            req_per_serving = convert_recipe_to_stock_qty(ing, ri.quantity, ri.unit)
+            if req_per_serving <= 0:
+                continue
+            possible = int(total_avail // req_per_serving) if total_avail > 0 else 0
+            if min_servings is None or possible < min_servings:
+                min_servings = possible
+            if total_avail < req_per_serving:
+                missing.append(ing.name)
+
+        if min_servings is None:
+            availability[pid] = {
+                'has_recipe': False,
+                'available_servings': None,
+                'is_out_of_stock': False,
+                'missing_ingredients': [],
+            }
+        else:
+            availability[pid] = {
+                'has_recipe': True,
+                'available_servings': max(0, min_servings),
+                'is_out_of_stock': min_servings <= 0,
+                'missing_ingredients': missing,
+            }
+    return availability

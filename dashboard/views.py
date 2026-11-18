@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from catalog.models import Category, Product
 from dining.models import Area, DiningTable
+from inventory.services import get_products_availability
 from sales.models import Invoice, Order, OrderItem, Payment, Shift
 from accounts.decorators import role_required
 from accounts.models import UserSystemConfig
@@ -120,13 +121,32 @@ def home(request):
             'taxAmount': float(ord_obj.tax_amount or 0),
         }
 
+    products_list = list(
+        Product.objects.filter(is_active=True, is_available=True)
+        .select_related('category')
+        .order_by('category__display_order', 'category__name', 'subgroup', 'name')
+    )
+    avail_map = get_products_availability([p.pk for p in products_list])
+    for prod in products_list:
+        info = avail_map.get(prod.pk)
+        if info and info.get('has_recipe'):
+            prod.has_recipe = True
+            prod.available_servings = info.get('available_servings', 0)
+            prod.is_out_of_stock = bool(info.get('is_out_of_stock', False))
+            prod.missing_ingredients_text = ', '.join(info.get('missing_ingredients') or [])
+        else:
+            prod.has_recipe = False
+            prod.available_servings = None
+            prod.is_out_of_stock = False
+            prod.missing_ingredients_text = ''
+
     return render(request, 'dashboard/pages/home.html', {
         'areas': Area.objects.filter(is_active=True).prefetch_related(Prefetch('tables', queryset=DiningTable.objects.filter(is_active=True))),
         'categories': Category.objects.filter(is_active=True),
         'menu_categories': Category.objects.filter(is_active=True).order_by('display_order', 'name'),
-        'products': Product.objects.filter(is_active=True, is_available=True).select_related('category').order_by('category__display_order', 'category__name', 'subgroup', 'name'),
+        'products': products_list,
         'all_menu_products': Product.objects.filter(is_active=True).select_related('category').order_by('category__display_order', 'name'),
-        'invoices': paid_today_invoices[:30],
+        'invoices': list(reversed(paid_today_invoices[:30])),
         'shift_started_at': shift_started_at,
         'shift_invoice_count': shift_invoices.count(),
         'shift_total': shift_invoices.aggregate(total=Sum('total_amount'))['total'] or 0,
@@ -135,7 +155,8 @@ def home(request):
         'activity_logs': (
             ActivityLog.objects.filter(created_at__gte=day_started_at)
             .exclude(description__startswith='POST /')
-            .exclude(action=ActivityLog.Action.PAYMENT)
+            .exclude(description__contains='gửi bếp:')
+            .exclude(description__contains='cập nhật món:')
             .select_related('actor')[:50]
         ),
         'current_time': now,

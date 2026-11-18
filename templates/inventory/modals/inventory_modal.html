@@ -416,6 +416,7 @@
                     <button type="button" class="btn-adj-wh-filter u-inve-5e58c55d" data-wh="beverage">
                         🍹 Kho 3: Đồ uống & Quả (<span id="adj-count-beverage">0</span>)
                     </button>
+                    <input type="text" id="inv-adj-search" class="inv-input-text inv-adj-search-input" placeholder="🔍 Tìm mã hoặc tên nguyên liệu kiểm kê...">
                 </div>
 
                 <div class="inv-adj-tip-banner">
@@ -524,6 +525,7 @@
             <button type="button" class="dialog-close" id="inv-receipt-modal-close">&times;</button>
         </div>
         <div class="inv-form-body">
+            <div id="inv-rec-toast" class="inv-toast-banner inv-submodal-toast" role="alert" hidden></div>
             <div class="inv-form-meta-row">
                 <div class="inv-field-group">
                     <label>Nhà cung cấp:</label>
@@ -598,6 +600,7 @@
             <button type="button" class="dialog-close" id="inv-issue-modal-close">&times;</button>
         </div>
         <div class="inv-form-body">
+            <div id="inv-iss-toast" class="inv-toast-banner inv-submodal-toast" role="alert" hidden></div>
             <div class="inv-form-meta-row">
                 <div class="inv-field-group">
                     <label>Loại xuất kho:</label>

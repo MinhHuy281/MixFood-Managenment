@@ -1424,6 +1424,11 @@
     gap: 8px;
 }
 
+.pwd-action-links--below {
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
 .btn-pwd-link {
     background: transparent;
     border: none;

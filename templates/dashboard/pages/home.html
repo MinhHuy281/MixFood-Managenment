@@ -417,7 +417,7 @@
 
                 <div class="dish-grid" id="dish-grid">
                     {% for product in products %}
-                    <button class="dish" data-product-id="{{ product.pk }}" data-category-id="{{ product.category_id }}" data-code="{{ product.code|upper }}" data-dish="{{ product.name }}" data-subgroup="{{ product.subgroup }}" data-unit="{{ product.unit }}" data-price="{{ product.price }}" data-product-type="{{ product.product_type|default:'food' }}" type="button">
+                    <button class="dish{% if product.is_out_of_stock %} is-out-of-stock{% endif %}" data-product-id="{{ product.pk }}" data-category-id="{{ product.category_id }}" data-code="{{ product.code|upper }}" data-dish="{{ product.name }}" data-subgroup="{{ product.subgroup }}" data-unit="{{ product.unit }}" data-price="{{ product.price }}" data-product-type="{{ product.product_type|default:'food' }}" data-out-of-stock="{% if product.is_out_of_stock %}1{% else %}0{% endif %}" data-available-servings="{% if product.has_recipe %}{{ product.available_servings }}{% endif %}" data-missing-ingredients="{{ product.missing_ingredients_text }}" type="button">
                         <div class="dish-info">
                             <div class="dish-name-row">
                                 <b class="dish-name">{{ product.name }}</b>
@@ -429,8 +429,11 @@
                                 <span class="dish-price">{{ product.price|vnd }} đ</span>
                                 <span class="dish-unit">/ {{ product.unit }}</span>
                             </div>
+                            <div class="dish-stock-hint {% if product.is_out_of_stock %}is-empty{% elif product.has_recipe and product.available_servings <= 5 %}is-low{% elif product.has_recipe %}is-available{% else %}is-untracked{% endif %}"{% if not product.has_recipe %} hidden{% endif %}>
+                                {% if product.is_out_of_stock %}Hết nguyên liệu{% elif product.has_recipe %}Còn ~{{ product.available_servings }} {{ product.unit|lower }}{% endif %}
+                            </div>
                         </div>
-                        <span class="dish-add-pill">+</span>
+                        <span class="dish-add-pill">{% if product.is_out_of_stock %}!{% else %}+{% endif %}</span>
                     </button>
                     {% empty %}
                     <div class="empty-menu-box">
@@ -587,7 +590,6 @@
     <button type="button" data-invoice-action="change"><span class="menu-icon">🔄</span> Tính lại tiền thừa</button>
     <span class="dropdown-separator"></span>
     <button type="button" data-invoice-action="undo_payment"><span class="menu-icon">↩️</span> Hoàn tác thanh toán</button>
-    <button type="button" data-invoice-action="complete"><span class="menu-icon">✅</span> Hoàn tất thanh toán</button>
     <span class="dropdown-separator"></span>
     <button type="button" data-invoice-action="edit"><span class="menu-icon">✏️</span> Sửa hóa đơn</button>
     <button type="button" data-invoice-action="delete" class="text-danger"><span class="menu-icon">🗑️</span> Xóa hóa đơn</button>
