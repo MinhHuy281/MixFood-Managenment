@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý các tương tác giao diện và gọi API trên các trang Quản trị Admin Mobile (/admin/users/, /admin/permissions/, /admin/inventory/, /admin/menu/, /admin/dining/).
+// # Xử lý các tương tác giao diện và gọi API trên các trang Quản trị Admin Mobile (/admin/users/, /admin/permissions/, /admin/inventory/, /admin/menu/, /admin/dining/).
 
 document.addEventListener('DOMContentLoaded', function () {
     // # 1. TIỆN ÍCH LẤY CSRF TOKEN

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cung cấp lệnh quản trị (management command) đồng bộ 1 chạm 100% dữ liệu giữa CSDL MySQL Local (127.0.0.1) và CSDL Cloud Aiven/Vercel.
+# Cung cấp lệnh quản trị (management command) đồng bộ 1 chạm 100% dữ liệu giữa CSDL MySQL Local (127.0.0.1) và CSDL Cloud Aiven/Vercel.
 import os
 
 import pymysql

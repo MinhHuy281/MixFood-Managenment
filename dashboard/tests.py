@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động màn hình Bán hàng POS trung tâm, hộp thoại kết ca và trang Báo cáo tổng quan.
+# Kiểm thử tự động màn hình Bán hàng POS trung tâm, hộp thoại kết ca và trang Báo cáo tổng quan.
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase

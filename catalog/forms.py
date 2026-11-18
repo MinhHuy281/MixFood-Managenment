@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các biểu mẫu (ModelForm) xác thực dữ liệu cho Nhóm danh mục, Món ăn và Mặt hàng nguyên liệu.
+# Định nghĩa các biểu mẫu (ModelForm) xác thực dữ liệu cho Nhóm danh mục, Món ăn và Mặt hàng nguyên liệu.
 from django import forms
 
 from .models import Category, Ingredient, Product

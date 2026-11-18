@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý các view và API của phân hệ Danh mục: Quản lý Thực đơn (Menu Admin), Món ăn, Nhóm món, Mặt hàng nguyên liệu 3 kho và nhập/xuất Excel.
+# Xử lý các view và API của phân hệ Danh mục: Quản lý Thực đơn (Menu Admin), Món ăn, Nhóm món, Mặt hàng nguyên liệu 3 kho và nhập/xuất Excel.
 import csv
 import json
 from decimal import Decimal

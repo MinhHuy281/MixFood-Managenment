@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cung cấp lệnh quản trị khởi tạo dữ liệu mẫu ban đầu (tài khoản, khu vực, bàn ăn, thực đơn, nguyên liệu và công thức).
+# Cung cấp lệnh quản trị khởi tạo dữ liệu mẫu ban đầu (tài khoản, khu vực, bàn ăn, thực đơn, nguyên liệu và công thức).
 from django.core.management.base import BaseCommand
 
 from catalog.models import Category, Product

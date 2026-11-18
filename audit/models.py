@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa model ActivityLog lưu trữ lịch sử thao tác hệ thống và hàm tiện ích log_activity.
+# Định nghĩa model ActivityLog lưu trữ lịch sử thao tác hệ thống và hàm tiện ích log_activity.
 from django.conf import settings
 from django.db import models
 

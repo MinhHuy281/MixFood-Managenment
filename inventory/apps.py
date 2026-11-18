@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng InventoryConfig cho phân hệ Quản lý Kho hàng.
+# Khai báo cấu hình ứng dụng InventoryConfig cho phân hệ Quản lý Kho hàng.
 from django.apps import AppConfig
 
 

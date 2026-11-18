@@ -1,5 +1,5 @@
 #!/bin/bash
-# File này chịu trách nhiệm thực thi quá trình build trên Vercel: cài đặt dependencies và thu thập static files.
+# Thực thi quá trình build trên Vercel: cài đặt dependencies và thu thập static files.
 set -e
 
 echo "=== [Vercel Build] Đang cài đặt thư viện Python ==="

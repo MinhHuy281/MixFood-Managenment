@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động các dịch vụ Nhập kho, Xuất kho, Trừ định lượng khi bán hàng và Quản lý Công thức món (BOM).
+# Kiểm thử tự động các dịch vụ Nhập kho, Xuất kho, Trừ định lượng khi bán hàng và Quản lý Công thức món (BOM).
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase

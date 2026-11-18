@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm tổng hợp dữ liệu khu vực, bàn, thực đơn, hóa đơn, nhật ký và phân quyền để hiển thị màn hình Bán hàng POS 4 cột và xử lý Kết ca.
+# Tổng hợp dữ liệu khu vực, bàn, thực đơn, hóa đơn, nhật ký và phân quyền để hiển thị màn hình Bán hàng POS 4 cột và xử lý Kết ca.
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from datetime import datetime, time, timedelta

@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý biểu mẫu Thêm/Cập nhật Món ăn: xem trước ảnh tải lên, định dạng giá bán và kiểm tra dữ liệu hợp lệ.
+// # Xử lý biểu mẫu Thêm/Cập nhật Món ăn: xem trước ảnh tải lên, định dạng giá bán và kiểm tra dữ liệu hợp lệ.
 (() => {
     // 1. Format số tiền khi người dùng gõ
     const parseNum = val => Number(String(val).replace(/\D/g, '') || 0);

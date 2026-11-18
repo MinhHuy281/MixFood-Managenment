@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm điều khiển toàn bộ giao diện và tương tác AJAX cho các chức năng mở rộng trên thanh Menu POS: Mở két đựng tiền, Thiết bị POS, Bảo trì dữ liệu, Khách hàng, Sổ thu chi tiền mặt, Quản lý công nợ, Phân công bàn ca, Báo cáo và Trợ giúp.
+// # Điều khiển toàn bộ giao diện và tương tác AJAX cho các chức năng mở rộng trên thanh Menu POS: Mở két đựng tiền, Thiết bị POS, Bảo trì dữ liệu, Khách hàng, Sổ thu chi tiền mặt, Quản lý công nợ, Phân công bàn ca, Báo cáo và Trợ giúp.
 document.addEventListener('DOMContentLoaded', () => {
     const hubModal = document.getElementById('modal-pos-feature-hub');
     const hubTitle = document.getElementById('pos-hub-title');

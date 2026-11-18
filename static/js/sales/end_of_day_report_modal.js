@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Báo cáo cuối ngày (End of Day Report) cho cả 2 ca thungan1 & thungan2: nạp dữ liệu theo từng ca hoặc tổng hợp và in bill nhiệt K80.
+// # Xử lý hộp thoại Báo cáo cuối ngày (End of Day Report) cho cả 2 ca thungan1 & thungan2: nạp dữ liệu theo từng ca hoặc tổng hợp và in bill nhiệt K80.
 (function initEndOfDayReportModal() {
     const modal = document.getElementById('modal-end-of-day-report');
     if (!modal) return;

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý hiển thị trang Nhật ký hoạt động, API lọc dữ liệu thời gian thực và xuất báo cáo kiểm toán ra Excel.
+# Xử lý hiển thị trang Nhật ký hoạt động, API lọc dữ liệu thời gian thực và xuất báo cáo kiểm toán ra Excel.
 import csv
 from datetime import datetime, time
 from django.contrib.auth import get_user_model

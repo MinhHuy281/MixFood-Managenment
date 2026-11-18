@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý các tính năng nâng cao trên trang Đăng nhập hệ thống: Hiện/ẩn mật khẩu, Hộp thoại Đổi mật khẩu, Hộp thoại Quên mật khẩu và Hộp thoại Đăng ký nhân viên mới.
+// # Xử lý các tính năng nâng cao trên trang Đăng nhập hệ thống: Hiện/ẩn mật khẩu, Hộp thoại Đổi mật khẩu, Hộp thoại Quên mật khẩu và Hộp thoại Đăng ký nhân viên mới.
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Chế độ đăng nhập nhanh bằng số
     const form = document.querySelector('.login-form');

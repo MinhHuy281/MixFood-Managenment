@@ -1,4 +1,4 @@
-/* # File này chịu trách nhiệm định nghĩa toàn bộ giao diện của trang Admin Live Remote Dashboard (/admin/) chuẩn Mobile-First 100%, hỗ trợ theo dõi trực tiếp hoạt động của User và sơ đồ bàn thời gian thực trên điện thoại thông minh. */
+/* # Định nghĩa toàn bộ giao diện của trang Admin Live Remote Dashboard (/admin/) chuẩn Mobile-First 100%, hỗ trợ theo dõi trực tiếp hoạt động của User và sơ đồ bàn thời gian thực trên điện thoại thông minh. */
 
 /* ==========================================================================
    1. GLOBAL CONTAINER & APP SHELL
@@ -903,6 +903,51 @@
 }
 
 @media (max-width: 768px) {
+    .admin-live-body {
+        -webkit-text-size-adjust: 100%;
+        min-height: 100dvh;
+    }
+
+    .admin-live-header {
+        padding-top: max(12px, env(safe-area-inset-top));
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
+    }
+
+    .admin-live-wrapper {
+        min-height: 100dvh;
+        padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    }
+
+    .admin-live-body a,
+    .admin-live-body button,
+    .admin-live-body input,
+    .admin-live-body select {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .admin-live-body input,
+    .admin-live-body select {
+        font-size: 16px !important;
+    }
+
+    .header-main-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .kpi-scroll-container {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        overflow-x: visible;
+    }
+
+    .kpi-card {
+        min-width: 0;
+    }
+
     .admin-tab-bar {
         display: none !important; /* Ẩn tab trên đầu, thay bằng bottom nav ở đáy */
     }
@@ -913,11 +958,19 @@
         bottom: 0;
         left: 0;
         right: 0;
-        height: 60px;
-        background: #0f172a;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        height: calc(60px + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom);
+        background: rgba(15, 23, 42, 0.92);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
         z-index: 10010;
         box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .admin-modal-card {
+        width: calc(100vw - 24px);
+        max-height: 86dvh;
     }
 
     .bottom-nav-item {
@@ -945,6 +998,21 @@
 
     .bottom-nav-item.active .bottom-nav-icon {
         transform: translateY(-2px);
+    }
+}
+
+@media (max-width: 480px) {
+    .live-clock-badge {
+        display: none;
+    }
+
+    .brand-text-block h1 {
+        font-size: 13.5px;
+    }
+
+    .admin-table-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
     }
 }
 

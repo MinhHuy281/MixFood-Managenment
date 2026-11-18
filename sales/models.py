@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các model nghiệp vụ Bán hàng: Đơn gọi món (Order, OrderItem), Hóa đơn (Invoice), Thanh toán (Payment) và Ca thu ngân (Shift).
+# Định nghĩa các model nghiệp vụ Bán hàng: Đơn gọi món (Order, OrderItem), Hóa đơn (Invoice), Thanh toán (Payment) và Ca thu ngân (Shift).
 from decimal import Decimal
 
 from django.conf import settings

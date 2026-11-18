@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm điều khiển toàn bộ tương tác thời gian thực trên Admin Live Remote Dashboard: Real-time Polling 2.5s, cập nhật Live Feed, sơ đồ bàn, phát âm báo thao tác nhạy cảm và điều hướng tab Mobile.
+// # Điều khiển toàn bộ tương tác thời gian thực trên Admin Live Remote Dashboard: Real-time Polling 2.5s, cập nhật Live Feed, sơ đồ bàn, phát âm báo thao tác nhạy cảm và điều hướng tab Mobile.
 
 (() => {
     'use strict';

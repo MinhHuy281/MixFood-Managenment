@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Xem chi tiết, Chỉnh sửa hóa đơn, Trả/Hủy món, Đổi phương thức thanh toán và In lại hóa đơn.
+// # Xử lý hộp thoại Xem chi tiết, Chỉnh sửa hóa đơn, Trả/Hủy món, Đổi phương thức thanh toán và In lại hóa đơn.
 /**
  * Invoice Editor Controller (Chức năng Sửa hóa đơn)
  * Tương thích chuẩn F&B SaaS 2026 và giao diện hệ thống MixFood

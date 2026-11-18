@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý toàn bộ view và API của phân hệ Kho hàng: Quản lý tách Thùng -> Hộp, Báo cáo Xuất - Nhập - Tồn, Kiểm kê kho và Định lượng nguyên liệu (BOM).
+# Xử lý toàn bộ view và API của phân hệ Kho hàng: Quản lý tách Thùng -> Hộp, Báo cáo Xuất - Nhập - Tồn, Kiểm kê kho và Định lượng nguyên liệu (BOM).
 import csv
 import datetime
 import json

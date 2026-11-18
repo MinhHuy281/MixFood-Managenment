@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý API nghiệp vụ cho các chức năng mở rộng trên thanh Menu POS: Mở két tiền, Thiết bị POS, Bảo trì dữ liệu, Khách hàng, Sổ thu chi, Công nợ, Phân công bàn ca và các Báo cáo chuyên sâu.
+# Xử lý API nghiệp vụ cho các chức năng mở rộng trên thanh Menu POS: Mở két tiền, Thiết bị POS, Bảo trì dữ liệu, Khách hàng, Sổ thu chi, Công nợ, Phân công bàn ca và các Báo cáo chuyên sâu.
 import datetime
 import json
 import os

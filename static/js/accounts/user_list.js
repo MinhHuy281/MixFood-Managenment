@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý giao diện trang Quản lý Người dùng (Admin): tìm kiếm, lọc vai trò, thêm/sửa/xóa tài khoản nhân viên.
+// # Xử lý giao diện trang Quản lý Người dùng (Admin): tìm kiếm, lọc vai trò, thêm/sửa/xóa tài khoản nhân viên.
 document.addEventListener('DOMContentLoaded', () => {
     const tbody = document.getElementById('page-user-admin-tbody');
     const alertBanner = document.getElementById('page-user-modal-alert');

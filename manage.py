@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm làm điểm khởi chạy dòng lệnh (CLI Entrypoint) của Django để quản trị dự án, chạy máy chủ, tạo migration và kiểm thử.
+# Điểm khởi chạy dòng lệnh (CLI Entrypoint) của Django để quản trị dự án, chạy máy chủ, tạo migration và kiểm thử.
 import os
 import sys
 

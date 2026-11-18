@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cung cấp lệnh quản trị (management command) khởi tạo các nhóm quyền hạn và vai trò mặc định cho hệ thống.
+# Cung cấp lệnh quản trị (management command) khởi tạo các nhóm quyền hạn và vai trò mặc định cho hệ thống.
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand

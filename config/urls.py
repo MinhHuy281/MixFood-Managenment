@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định tuyến URL gốc (Root URLconf), kết nối URL của tất cả các phân hệ chức năng và cấu hình trang xử lý lỗi 403/404/500.
+# Định tuyến URL gốc (Root URLconf), kết nối URL của tất cả các phân hệ chức năng và cấu hình trang xử lý lỗi 403/404/500.
 from django.contrib import admin
 from django.urls import include, path
 

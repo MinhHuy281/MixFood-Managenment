@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa quy trình CI/CD tự động trên GitHub Actions: kiểm tra cú pháp, đồng bộ migrations, chạy 73 Unit Tests với MySQL 8.0, đóng gói Docker Image và triển khai Production.
+# Định nghĩa quy trình CI/CD tự động trên GitHub Actions: kiểm tra cú pháp, đồng bộ migrations, chạy 73 Unit Tests với MySQL 8.0, đóng gói Docker Image và triển khai Production.
 name: MixFood Management CI/CD Pipeline
 
 on:

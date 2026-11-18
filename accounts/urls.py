@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định tuyến URL (URL Routing) cho các trang và API thuộc phân hệ Tài khoản & Phân quyền.
+# Định tuyến URL (URL Routing) cho các trang và API thuộc phân hệ Tài khoản & Phân quyền.
 from django.urls import path
 
 from .views import (

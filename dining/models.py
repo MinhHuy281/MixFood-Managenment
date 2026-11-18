@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa model Khu vực phục vụ (Area) và Điểm bàn ăn (DiningTable) cùng các trạng thái bàn trên sơ đồ POS.
+# Định nghĩa model Khu vực phục vụ (Area) và Điểm bàn ăn (DiningTable) cùng các trạng thái bàn trên sơ đồ POS.
 from django.db import models
 
 

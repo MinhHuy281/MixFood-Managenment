@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng DiningConfig cho phân hệ Khu vực & Bàn ăn.
+# Khai báo cấu hình ứng dụng DiningConfig cho phân hệ Khu vực & Bàn ăn.
 from django.apps import AppConfig
 
 

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý và hiển thị các trang thông báo lỗi hệ thống tùy chỉnh (403 Forbidden, 404 Not Found, 500 Server Error).
+# Xử lý và hiển thị các trang thông báo lỗi hệ thống tùy chỉnh (403 Forbidden, 404 Not Found, 500 Server Error).
 from django.shortcuts import render
 
 

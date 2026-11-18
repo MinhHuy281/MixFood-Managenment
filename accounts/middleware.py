@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm tách biệt hoàn toàn phiên đăng nhập (Dual Session Isolation) giữa hệ thống POS bán hàng và trang Quản trị Admin.
+# Tách biệt hoàn toàn phiên đăng nhập (Dual Session Isolation) giữa hệ thống POS bán hàng và trang Quản trị Admin.
 import time
 from importlib import import_module
 

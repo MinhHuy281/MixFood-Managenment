@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý giao diện trang Định lượng Nguyên liệu (BOM Recipes): lọc món, lọc nguyên liệu theo 3 kho, sắp xếp A-Z, tính giá vốn tự động và lưu công thức món.
+// # Xử lý giao diện trang Định lượng Nguyên liệu (BOM Recipes): lọc món, lọc nguyên liệu theo 3 kho, sắp xếp A-Z, tính giá vốn tự động và lưu công thức món.
 (function() {
     const csrfToken = () => {
         const match = document.cookie.match(/csrftoken=([^;]+)/);

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động các luồng nghiệp vụ Đăng nhập, Đăng xuất và bảo toàn dữ liệu người dùng.
+# Kiểm thử tự động các luồng nghiệp vụ Đăng nhập, Đăng xuất và bảo toàn dữ liệu người dùng.
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse

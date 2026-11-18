@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các model cốt lõi của Danh mục: Nhóm thực đơn (Category), Món ăn (Product) và Mặt hàng nguyên liệu 3 kho (Ingredient).
+# Định nghĩa các model cốt lõi của Danh mục: Nhóm thực đơn (Category), Món ăn (Product) và Mặt hàng nguyên liệu 3 kho (Ingredient).
 from django.core.validators import MinValueValidator
 from django.db import models
 

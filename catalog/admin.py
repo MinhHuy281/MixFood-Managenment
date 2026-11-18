@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cấu hình quản trị Django Admin cho Nhóm danh mục (Category), Món ăn (Product) và Nguyên liệu (Ingredient).
+# Cấu hình quản trị Django Admin cho Nhóm danh mục (Category), Món ăn (Product) và Nguyên liệu (Ingredient).
 from django.contrib import admin
 
 from .models import Category, Ingredient, Product

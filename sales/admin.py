@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cấu hình quản trị Django Admin cho Đơn hàng (Order), Hóa đơn (Invoice), Thanh toán (Payment) và Ca làm việc (Shift).
+# Cấu hình quản trị Django Admin cho Đơn hàng (Order), Hóa đơn (Invoice), Thanh toán (Payment) và Ca làm việc (Shift).
 from django.contrib import admin
 
 from .models import Invoice, Order, OrderItem, Payment, Shift

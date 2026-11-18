@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các model dữ liệu Hồ sơ người dùng (UserProfile), Vai trò, Bộ phận và Cấu hình phân quyền hệ thống (UserSystemConfig).
+# Định nghĩa các model dữ liệu Hồ sơ người dùng (UserProfile), Vai trò, Bộ phận và Cấu hình phân quyền hệ thống (UserSystemConfig).
 from django.conf import settings
 from django.db import models
 

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm tính toán số liệu Thống kê bán hàng đa chiều, Báo cáo cuối ngày (End of Day), Lượng khách và Doanh thu theo khung giờ.
+# Tính toán số liệu Thống kê bán hàng đa chiều, Báo cáo cuối ngày (End of Day), Lượng khách và Doanh thu theo khung giờ.
 import csv
 from decimal import Decimal
 from datetime import datetime, time

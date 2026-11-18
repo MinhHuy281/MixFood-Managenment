@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm đăng ký và cấu hình hiển thị bảng Nhật ký hoạt động (ActivityLog) trên Django Admin.
+# Đăng ký và cấu hình hiển thị bảng Nhật ký hoạt động (ActivityLog) trên Django Admin.
 from django.contrib import admin
 
 from .models import ActivityLog

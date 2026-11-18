@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Báo cáo Doanh thu theo thời gian: lọc từ ngày đến ngày, vẽ biểu đồ trực quan và xuất dữ liệu.
+// # Xử lý hộp thoại Báo cáo Doanh thu theo thời gian: lọc từ ngày đến ngày, vẽ biểu đồ trực quan và xuất dữ liệu.
 (function initRevenueByTimeModal() {
     const modal = document.getElementById('modal-revenue-by-time');
     if (!modal) return;

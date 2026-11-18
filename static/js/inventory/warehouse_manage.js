@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm khởi tạo giao diện trang Quản lý Kho hàng (Tách Thùng -> Hộp / Suất chờ bán) ở chế độ trang độc lập.
+// # Khởi tạo giao diện trang Quản lý Kho hàng (Tách Thùng -> Hộp / Suất chờ bán) ở chế độ trang độc lập.
 document.addEventListener('DOMContentLoaded', () => {
         const modal = document.querySelector('#modal-inventory-manager');
         if (modal) {

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý toàn bộ logic điều hướng và API của phân hệ Tài khoản: Đăng nhập, Đăng xuất, Đổi mật khẩu, Quản lý Người dùng và Phân quyền vai trò.
+# Xử lý toàn bộ logic điều hướng và API của phân hệ Tài khoản: Đăng nhập, Đăng xuất, Đổi mật khẩu, Quản lý Người dùng và Phân quyền vai trò.
 import json
 from django.contrib.auth import get_user_model, login as auth_login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa cấu hình Docker Compose khởi chạy đồng bộ Database MySQL 8.0 và Web Server Django MixFood-Management.
+# Định nghĩa cấu hình Docker Compose khởi chạy đồng bộ Database MySQL 8.0 và Web Server Django MixFood-Management.
 services:
   db:
     image: mysql:8.0

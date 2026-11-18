@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động các chức năng CRUD Danh mục, Quản lý Thực đơn (Menu Admin), Mặt hàng Nguyên liệu và nhập/xuất Excel.
+# Kiểm thử tự động các chức năng CRUD Danh mục, Quản lý Thực đơn (Menu Admin), Mặt hàng Nguyên liệu và nhập/xuất Excel.
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse

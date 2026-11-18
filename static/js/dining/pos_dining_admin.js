@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Quản lý Khu vực & Bàn ăn (Dining Admin Modal) trực tiếp trên màn hình thu ngân POS.
+// # Xử lý hộp thoại Quản lý Khu vực & Bàn ăn (Dining Admin Modal) trực tiếp trên màn hình thu ngân POS.
 // =========================================================================
     // POS DINING ADMIN MODAL CONTROLLER (KHU VỰC - ĐIỂM BÁN ADMIN TRÊN POS)
     // =========================================================================

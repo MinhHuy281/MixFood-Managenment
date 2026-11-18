@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động chức năng ghi nhận, lọc tra cứu và xuất Excel Nhật ký hoạt động.
+# Kiểm thử tự động chức năng ghi nhận, lọc tra cứu và xuất Excel Nhật ký hoạt động.
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase

@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Quản lý Người dùng (User Admin Modal) và Đổi mật khẩu trên màn hình thu ngân POS.
+// # Xử lý hộp thoại Quản lý Người dùng (User Admin Modal) và Đổi mật khẩu trên màn hình thu ngân POS.
 // =========================================================================
     // POS USER ADMIN MODAL CONTROLLER (NGƯỜI DÙNG - ADMIN TRÊN POS)
     // =========================================================================

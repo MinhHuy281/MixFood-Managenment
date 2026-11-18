@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các bộ lọc định dạng tiền tệ VNĐ (vnd, vnd_Input) dùng trong các template HTML.
+# Định nghĩa các bộ lọc định dạng tiền tệ VNĐ (vnd, vnd_Input) dùng trong các template HTML.
 from decimal import Decimal
 from django import template
 

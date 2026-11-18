@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động các chức năng quản lý Khu vực, Bàn ăn, API dữ liệu và nhập/xuất Excel.
+# Kiểm thử tự động các chức năng quản lý Khu vực, Bàn ăn, API dữ liệu và nhập/xuất Excel.
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse

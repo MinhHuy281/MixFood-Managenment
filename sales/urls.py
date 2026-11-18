@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định tuyến URL cho các API Thanh toán POS, Quản lý bàn, Chỉnh sửa Hóa đơn, Mã giảm giá và các Báo cáo thống kê bán hàng.
+# Định tuyến URL cho các API Thanh toán POS, Quản lý bàn, Chỉnh sửa Hóa đơn, Mã giảm giá và các Báo cáo thống kê bán hàng.
 from django.urls import path
 
 from . import pos_features_views, views

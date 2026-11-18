@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng AccountsConfig cho phân hệ Quản lý Tài khoản.
+# Khai báo cấu hình ứng dụng AccountsConfig cho phân hệ Quản lý Tài khoản.
 from django.apps import AppConfig
 
 

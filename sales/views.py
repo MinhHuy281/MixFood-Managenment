@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý toàn bộ nghiệp vụ Bán hàng POS: mở bàn, lưu/tạm tính/thanh toán đơn hàng, chuyển/nhập/ghép/tách bàn, hoàn tác thanh toán, sửa/xóa hóa đơn và xuất báo cáo doanh thu.
+# Xử lý toàn bộ nghiệp vụ Bán hàng POS: mở bàn, lưu/tạm tính/thanh toán đơn hàng, chuyển/nhập/ghép/tách bàn, hoàn tác thanh toán, sửa/xóa hóa đơn và xuất báo cáo doanh thu.
 import json
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4

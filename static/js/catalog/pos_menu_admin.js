@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm điều khiển thanh Menu điều hướng trên màn hình POS và xử lý hộp thoại Quản lý Thực đơn (Menu Admin Modal) ngay trên POS.
+// # Điều khiển thanh Menu điều hướng trên màn hình POS và xử lý hộp thoại Quản lý Thực đơn (Menu Admin Modal) ngay trên POS.
 // Navbar dropdown 1-click open, 2-click close controller (guaranteed inline execution)
     (function initNavDropdowns() {
         document.querySelectorAll('.pos-menu-item').forEach((item) => {

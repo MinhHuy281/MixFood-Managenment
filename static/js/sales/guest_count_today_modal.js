@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Thống kê Lượng khách hôm nay / cuối ngày theo khu vực và khung giờ phục vụ.
+// # Xử lý hộp thoại Thống kê Lượng khách hôm nay / cuối ngày theo khu vực và khung giờ phục vụ.
 (function initGuestCountTodayModal() {
     const modal = document.getElementById('modal-guest-count-today');
     if (!modal) return;

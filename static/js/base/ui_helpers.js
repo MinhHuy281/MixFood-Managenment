@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm áp dụng các thuộc tính giao diện động (màu sắc danh mục, màu trạng thái nhật ký, độ rộng thanh tiến trình) từ data-* attributes và điều khiển đóng/mở Hamburger Menu trên thiết bị di động (Responsive <= 768px).
+// # Áp dụng các thuộc tính giao diện động (màu sắc danh mục, màu trạng thái nhật ký, độ rộng thanh tiến trình) từ data-* attributes và điều khiển đóng/mở Hamburger Menu trên thiết bị di động (Responsive <= 768px).
 function applyDynamicDataStyles(root = document) {
     root.querySelectorAll('[data-dyn-color]').forEach((el) => {
         if (el.dataset.dynColor) el.style.color = el.dataset.dynColor;

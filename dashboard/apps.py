@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng DashboardConfig cho phân hệ Màn hình chính POS & Báo cáo.
+# Khai báo cấu hình ứng dụng DashboardConfig cho phân hệ Màn hình chính POS & Báo cáo.
 from django.apps import AppConfig
 
 

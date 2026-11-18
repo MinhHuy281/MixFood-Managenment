@@ -1,4 +1,4 @@
-/* # File này chịu trách nhiệm làm điểm nạp CSS tổng hợp (Manifest Stylesheet), liên kết toàn bộ các phân hệ CSS theo chức năng của hệ thống MixFood-Management. */
+/* # Điểm nạp CSS tổng hợp (Manifest Stylesheet), liên kết toàn bộ các phân hệ CSS theo chức năng của hệ thống MixFood-Management. */
 @import url('base/core.css');
 @import url('dashboard/pos.css');
 @import url('accounts/accounts.css');

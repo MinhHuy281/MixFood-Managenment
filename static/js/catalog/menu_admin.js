@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý giao diện trang Quản lý Thực đơn (Menu Admin): quản lý nhóm món, thêm/sửa/xóa món ăn, tải ảnh món và nhập/xuất Excel.
+// # Xử lý giao diện trang Quản lý Thực đơn (Menu Admin): quản lý nhóm món, thêm/sửa/xóa món ăn, tải ảnh món và nhập/xuất Excel.
 document.addEventListener('DOMContentLoaded', () => {
     let selectedCatId = 'all';
     let selectedDishRow = null;

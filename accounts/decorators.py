@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cung cấp các decorator kiểm tra quyền truy cập theo vai trò (Role-Based Access Control) cho các view.
+# Cung cấp các decorator kiểm tra quyền truy cập theo vai trò (Role-Based Access Control) cho các view.
 from functools import wraps
 
 from django.core.exceptions import PermissionDenied

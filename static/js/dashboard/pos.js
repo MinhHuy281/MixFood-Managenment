@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý toàn bộ nghiệp vụ giao diện Bán hàng trung tâm (POS 4 cột): chọn bàn, gọi món, giỏ hàng, thanh toán, chuyển/ghép/tách bàn, đặt bàn và hoàn tác thanh toán.
+// # Xử lý toàn bộ nghiệp vụ giao diện Bán hàng trung tâm (POS 4 cột): chọn bàn, gọi món, giỏ hàng, thanh toán, chuyển/ghép/tách bàn, đặt bàn và hoàn tác thanh toán.
 document.addEventListener('DOMContentLoaded', () => {
     const selectedTable = document.querySelector('#selected-table');
     const orderItems = document.querySelector('#order-items');

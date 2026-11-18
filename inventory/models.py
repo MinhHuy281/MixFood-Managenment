@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các model Kho hàng: Công thức định lượng (Recipe, RecipeItem), Nhập kho (StockReceipt), Xuất kho (StockIssue), Kiểm kê (StockAdjustment) và Giao dịch kho (StockTransaction).
+# Định nghĩa các model Kho hàng: Công thức định lượng (Recipe, RecipeItem), Nhập kho (StockReceipt), Xuất kho (StockIssue), Kiểm kê (StockAdjustment) và Giao dịch kho (StockTransaction).
 from decimal import Decimal
 
 from django.conf import settings

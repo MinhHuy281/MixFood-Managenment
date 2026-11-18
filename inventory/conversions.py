@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm quy đổi đơn vị đo lường nguyên liệu (UoM Conversion) giữa Định lượng món (BOM), Quầy chờ bán đã tách lẻ (prep_stock) và Kho tổng (current_stock).
+# Quy đổi đơn vị đo lường nguyên liệu (UoM Conversion) giữa Định lượng món (BOM), Quầy chờ bán đã tách lẻ (prep_stock) và Kho tổng (current_stock).
 # Module quy đổi đơn vị định lượng BOM, Tách Thùng -> Hộp (Quầy chờ bán) và Lưu kho (UoM Conversion) MixFood 2026
 from decimal import Decimal
 import re

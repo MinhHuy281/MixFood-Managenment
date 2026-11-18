@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng CatalogConfig cho phân hệ Danh mục Thực đơn & Mặt hàng.
+# Khai báo cấu hình ứng dụng CatalogConfig cho phân hệ Danh mục Thực đơn & Mặt hàng.
 from django.apps import AppConfig
 
 

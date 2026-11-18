@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý giao diện Quản lý Kho hàng 3 khu vực: tự nhập kho, xuất tách Thùng -> Hộp/Quả/Lon chờ bán, báo cáo Xuất - Nhập - Tồn, kiểm kê kho và in phiếu.
+// # Xử lý giao diện Quản lý Kho hàng 3 khu vực: tự nhập kho, xuất tách Thùng -> Hộp/Quả/Lon chờ bán, báo cáo Xuất - Nhập - Tồn, kiểm kê kho và in phiếu.
 /**
  * MIXFOOD POS & INVENTORY 2026 - QUẢN LÝ KHO HÀNG & XUẤT - NHẬP - TỒN
  */

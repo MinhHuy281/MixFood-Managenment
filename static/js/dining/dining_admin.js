@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý giao diện trang Quản lý Khu vực & Bàn ăn (Dining Admin): thêm/sửa/xóa khu vực, điểm bàn và nhập/xuất Excel.
+// # Xử lý giao diện trang Quản lý Khu vực & Bàn ăn (Dining Admin): thêm/sửa/xóa khu vực, điểm bàn và nhập/xuất Excel.
 document.addEventListener('DOMContentLoaded', () => {
     let areasData = [];
     let tablesData = [];

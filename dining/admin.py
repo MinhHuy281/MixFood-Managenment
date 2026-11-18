@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cấu hình quản trị Django Admin cho Khu vực phục vụ (Area) và Bàn ăn (DiningTable).
+# Cấu hình quản trị Django Admin cho Khu vực phục vụ (Area) và Bàn ăn (DiningTable).
 from django.contrib import admin
 
 from .models import Area, DiningTable

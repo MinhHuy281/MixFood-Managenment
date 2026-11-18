@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng SalesConfig cho phân hệ Bán hàng & Hóa đơn.
+# Khai báo cấu hình ứng dụng SalesConfig cho phân hệ Bán hàng & Hóa đơn.
 from django.apps import AppConfig
 
 

@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cấu hình quản trị Django Admin cho Công thức món, Phiếu nhập kho, Phiếu xuất kho, Phiếu kiểm kê và Thẻ kho.
+# Cấu hình quản trị Django Admin cho Công thức món, Phiếu nhập kho, Phiếu xuất kho, Phiếu kiểm kê và Thẻ kho.
 from django.contrib import admin
 
 from .models import (

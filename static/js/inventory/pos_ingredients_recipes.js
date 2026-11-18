@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Quản lý Mặt hàng Nguyên liệu (Ingredient Admin Modal) và Định lượng Nguyên liệu (Recipe BOM Modal) trên màn hình POS.
+// # Xử lý hộp thoại Quản lý Mặt hàng Nguyên liệu (Ingredient Admin Modal) và Định lượng Nguyên liệu (Recipe BOM Modal) trên màn hình POS.
 // =========================================================================
     // POS INGREDIENT ADMIN MODAL CONTROLLER (MẶT HÀNG - ADMIN TRÊN POS)
     // =========================================================================

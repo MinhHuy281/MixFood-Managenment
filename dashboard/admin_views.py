@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cung cấp giao diện và API cho trang Admin Live Remote Dashboard (/admin/), hỗ trợ giám sát thời gian thực mọi hoạt động của nhân viên và sơ đồ bàn trên thiết bị di động.
+# Cung cấp giao diện và API cho trang Admin Live Remote Dashboard (/admin/), hỗ trợ giám sát thời gian thực mọi hoạt động của nhân viên và sơ đồ bàn trên thiết bị di động.
 import json
 from datetime import datetime, time
 from decimal import Decimal

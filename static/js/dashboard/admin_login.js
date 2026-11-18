@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý tương tác giao diện trang Đăng nhập Quản trị Admin (/admin/login/), bao gồm bật/tắt hiển thị mật khẩu.
+// # Xử lý tương tác giao diện trang Đăng nhập Quản trị Admin (/admin/login/), bao gồm bật/tắt hiển thị mật khẩu.
 document.addEventListener('DOMContentLoaded', function() {
     const toggleBtn = document.getElementById('btn-toggle-admin-pwd');
     const pwdInput = document.getElementById('admin-password');

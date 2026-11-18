@@ -1,10 +1,12 @@
-<!-- # File này chịu trách nhiệm làm khung giao diện gốc (Base Layout Template) cho toàn bộ hệ thống, nạp các file CSS/JS tĩnh theo chức năng, thanh điều hướng Topbar và vùng hiển thị thông báo. -->
+<!-- # Khung giao diện gốc (Base Layout Template) cho toàn bộ hệ thống, nạp các file CSS/JS tĩnh theo chức năng, thanh điều hướng Topbar và vùng hiển thị thông báo. -->
 {% load static %}
 <!doctype html>
 <html lang="vi">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>{% block title %}MixFood Manager - F&B POS Cloud{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

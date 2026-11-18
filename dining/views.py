@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm xử lý nghiệp vụ Quản lý Khu vực & Điểm bàn (Dining Admin), API đồng bộ sơ đồ bàn và nhập/xuất file Excel.
+# Xử lý nghiệp vụ Quản lý Khu vực & Điểm bàn (Dining Admin), API đồng bộ sơ đồ bàn và nhập/xuất file Excel.
 import csv
 import json
 

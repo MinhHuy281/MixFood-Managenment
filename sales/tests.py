@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm kiểm thử tự động quy trình Thanh toán POS, Quản lý & Chỉnh sửa Hóa đơn, Thao tác bàn (Chuyển/Ghép/Tách/Đặt bàn) và Thống kê doanh thu.
+# Kiểm thử tự động quy trình Thanh toán POS, Quản lý & Chỉnh sửa Hóa đơn, Thao tác bàn (Chuyển/Ghép/Tách/Đặt bàn) và Thống kê doanh thu.
 import json
 from decimal import Decimal
 

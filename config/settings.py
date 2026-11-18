@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm thiết lập toàn bộ cấu hình hệ thống Django: cơ sở dữ liệu, ứng dụng cài đặt, middleware, templates, static files và bảo mật.
+# Thiết lập toàn bộ cấu hình hệ thống Django: cơ sở dữ liệu, ứng dụng cài đặt, middleware, templates, static files và bảo mật.
 import os
 from pathlib import Path
 

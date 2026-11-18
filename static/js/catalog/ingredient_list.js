@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý giao diện trang Quản lý Mặt hàng Nguyên liệu (Admin): lọc theo 3 kho, tìm kiếm, thêm/sửa/xóa mặt hàng, cấu hình quy cách Thùng -> Hộp và nhập/xuất Excel.
+// # Xử lý giao diện trang Quản lý Mặt hàng Nguyên liệu (Admin): lọc theo 3 kho, tìm kiếm, thêm/sửa/xóa mặt hàng, cấu hình quy cách Thùng -> Hộp và nhập/xuất Excel.
 (function() {
         const csrfToken = () => {
             const match = document.cookie.match(/csrftoken=([^;]+)/);

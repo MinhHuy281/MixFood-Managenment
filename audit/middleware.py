@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm cung cấp Middleware tự động ghi nhận lịch sử các thao tác thay đổi dữ liệu (POST/PUT/DELETE) của người dùng vào Nhật ký hoạt động.
+# Cung cấp Middleware tự động ghi nhận lịch sử các thao tác thay đổi dữ liệu (POST/PUT/DELETE) của người dùng vào Nhật ký hoạt động.
 from .models import ActivityLog
 
 

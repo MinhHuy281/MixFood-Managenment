@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại Phân quyền sử dụng theo vai trò (Role Permission Modal), Tùy chọn hệ thống và kiểm tra quyền hạn thao tác trên POS.
+// # Xử lý hộp thoại Phân quyền sử dụng theo vai trò (Role Permission Modal), Tùy chọn hệ thống và kiểm tra quyền hạn thao tác trên POS.
 // =========================================================================
     // POS ROLE PERMISSION & PERMISSION REQUEST (YÊU CẦU QUYỀN HẠN) CONTROLLER
     // =========================================================================

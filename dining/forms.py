@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm định nghĩa các biểu mẫu (ModelForm) thêm/sửa Khu vực phục vụ và Bàn ăn.
+# Định nghĩa các biểu mẫu (ModelForm) thêm/sửa Khu vực phục vụ và Bàn ăn.
 from django import forms
 
 from .models import Area, DiningTable

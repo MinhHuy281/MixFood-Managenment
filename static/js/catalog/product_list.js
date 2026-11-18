@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý trang Danh sách Món ăn: tìm kiếm nhanh, lọc theo nhóm danh mục, bật/tắt trạng thái bán và cập nhật thông tin món.
+// # Xử lý trang Danh sách Món ăn: tìm kiếm nhanh, lọc theo nhóm danh mục, bật/tắt trạng thái bán và cập nhật thông tin món.
 (() => {
     const formModal = document.getElementById('product-form-modal');
     const deleteModal = document.getElementById('product-delete-modal');

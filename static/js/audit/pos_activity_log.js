@@ -1,4 +1,4 @@
-// # File này chịu trách nhiệm xử lý hộp thoại tra cứu Nhật ký hoạt động hệ thống (Activity Log Modal) trên màn hình POS.
+// # Xử lý hộp thoại tra cứu Nhật ký hoạt động hệ thống (Activity Log Modal) trên màn hình POS.
 // =========================================================================
     // POS ACTIVITY LOG ADMIN MODAL CONTROLLER (NHẬT KÝ HOẠT ĐỘNG TRÊN POS)
     // =========================================================================

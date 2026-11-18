@@ -1,5 +1,5 @@
 #!/bin/sh
-# File này chịu trách nhiệm khởi chạy tự động migrations, thu thập static files, tạo quyền mặc định và bật máy chủ Gunicorn khi chạy Docker container.
+# Khởi chạy tự động migrations, thu thập static files, tạo quyền mặc định và bật máy chủ Gunicorn khi chạy Docker container.
 set -e
 
 echo "=== [MixFood POS] Đang áp dụng Database Migrations ==="

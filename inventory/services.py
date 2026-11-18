@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm thực thi các dịch vụ nghiệp vụ Kho hàng: trừ kho tự động khi bán hàng POS, xác nhận nhập kho bình quân gia quyền, xuất tách Thùng -> Hộp chờ bán và kiểm kê cân đối kho.
+# Thực thi các dịch vụ nghiệp vụ Kho hàng: trừ kho tự động khi bán hàng POS, xác nhận nhập kho bình quân gia quyền, xuất tách Thùng -> Hộp chờ bán và kiểm kê cân đối kho.
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError

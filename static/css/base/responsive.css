@@ -1,4 +1,4 @@
-/* # File này chịu trách nhiệm định nghĩa toàn bộ quy tắc Responsive (Mobile & Tablet từ 360px đến 768px), bảo toàn 100% giao diện Desktop (>= 1024px), chống tràn ngang, hỗ trợ Hamburger Menu trượt và tối ưu vùng chạm Touch UX (44x44px). */
+/* # Định nghĩa toàn bộ quy tắc Responsive (Mobile & Tablet từ 360px đến 768px), bảo toàn 100% giao diện Desktop (>= 1024px), chống tràn ngang, hỗ trợ Hamburger Menu trượt và tối ưu vùng chạm Touch UX (44x44px). */
 
 /* ==========================================================================
    0. NGUYÊN TẮC BẢO TOÀN DESKTOP (>= 769px):
@@ -15,12 +15,39 @@
    Áp dụng cho kích thước màn hình từ 360px đến 768px
    ========================================================================== */
 @media (max-width: 768px) {
-    /* --- 1.1. Khắc phục triệt để lỗi tràn ngang (Horizontal Scrollbar) --- */
+    /* --- 1.1. Khắc phục triệt để lỗi tràn ngang & tối ưu iPhone Safari --- */
     html,
     body {
         overflow-x: hidden !important;
         max-width: 100vw;
         height: auto !important;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    .dish,
+    .category,
+    .table,
+    .record-tab {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Chống iPhone Safari tự động phóng to màn hình khi chạm vào ô nhập liệu (< 16px) */
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    input[type="date"],
+    input[type="search"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+        font-size: 16px !important;
     }
 
     img,
@@ -66,11 +93,55 @@
         box-sizing: border-box !important;
     }
 
+    /* Bảo toàn thuộc tính [hidden] tuyệt đối trên Mobile */
+    [hidden] {
+        display: none !important;
+    }
+
+    .pos-shell,
     .pos-window {
         height: auto !important;
-        min-height: 100vh;
+        min-height: 100dvh;
+        width: 100% !important;
+        max-width: 100vw !important;
         overflow-x: hidden !important;
         overflow-y: visible !important;
+    }
+
+    .pos-layout,
+    .pos-layout.menu-visible {
+        height: auto !important;
+        overflow: visible !important;
+        padding: 10px !important;
+    }
+
+    .order-column,
+    .records-column {
+        overflow: visible !important;
+    }
+
+    .pos-status {
+        height: auto !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+        padding: 10px 14px calc(12px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .pos-status .status-left,
+    .pos-status .status-right {
+        flex-wrap: wrap !important;
+        gap: 8px 12px !important;
+        width: 100% !important;
+    }
+
+    .system-notice {
+        left: 12px !important;
+        right: 12px !important;
+        top: calc(64px + env(safe-area-inset-top)) !important;
+        max-width: none !important;
+        width: auto !important;
+        text-align: center;
     }
 
     /* Chuyển toàn bộ các Grid/Flex nhiều cột (2, 3, 4 cột) về 1 cột duy nhất */
@@ -320,8 +391,8 @@
         border: 1px solid rgba(255, 255, 255, 0.08) !important;
     }
 
-    /* --- 1.5. Trải nghiệm chạm (Touch UX >= 44px x 44px) --- */
-    button,
+    /* --- 1.5. Trải nghiệm chạm (Touch UX >= 44px x 44px cho nút chính & ô nhập, giữ gọn nút inline nhỏ) --- */
+    button:not(.qty-btn):not(.btn-clear-search):not(.inv-btn-del-row):not(.collapse-menu):not(.btn-pwd-link):not(.dish):not(.category):not(.record-tab):not(.btn-adj-wh-filter),
     .primary-button,
     .secondary-button,
     .nav-menu-btn,
@@ -342,6 +413,84 @@
     input[type="search"],
     select {
         min-height: 44px !important;
+    }
+
+    /* Tối ưu bố cục 4 cột POS trên Mobile */
+    .table-sidebar {
+        max-height: 290px !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .order-open-actions:not([hidden]) {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+    }
+
+    .order-open-actions .btn-action-cta {
+        flex: 1 !important;
+    }
+
+    .order-open-actions .btn-action-collapse {
+        width: 48px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .order-actions:not([hidden]) {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+    }
+
+    /* Chuyển cột danh mục thực đơn sang thanh cuộn ngang trên Mobile để thẻ món rộng rãi */
+    .menu-column:not([hidden]) {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .menu-categories {
+        width: 100% !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-subtle) !important;
+        padding: 8px 10px !important;
+        gap: 6px !important;
+    }
+
+    .menu-categories .category {
+        flex: 0 0 auto !important;
+        min-height: 36px !important;
+        padding: 6px 12px !important;
+        white-space: nowrap !important;
+    }
+
+    .dish-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 10px !important;
+    }
+
+    .record-tabs,
+    .subgroup-chips-list {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        flex-wrap: nowrap !important;
+    }
+
+    .inv-adj-warehouse-filter {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+
+    .inv-adj-search-input {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
     }
 
     .dialog-close,
@@ -409,11 +558,45 @@
         font-size: 16px !important;
     }
 
-    /* Sơ đồ bàn ăn hiển thị 2 cột rõ ràng trên màn hình 360px */
+    /* Sơ đồ bàn ăn hiển thị 3 cột gọn trên màn hình iPhone (375px-430px) */
     .table-grid,
     .managed-tables {
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 8px !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+    }
+
+    .order-actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+    }
+
+    .order-actions .btn-tool {
+        padding: 6px 4px !important;
+        font-size: 11px !important;
+    }
+
+    .dish-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+        padding: 8px !important;
+    }
+
+    .dish {
+        padding: 8px !important;
+    }
+
+    .topbar,
+    .pos-menubar {
+        padding-top: max(8px, env(safe-area-inset-top)) !important;
+        padding-left: max(12px, env(safe-area-inset-left)) !important;
+        padding-right: max(12px, env(safe-area-inset-right)) !important;
+    }
+
+    .topnav.is-open,
+    .pos-nav.is-open {
+        height: 100dvh !important;
+        padding-top: max(16px, env(safe-area-inset-top)) !important;
+        padding-bottom: max(28px, env(safe-area-inset-bottom)) !important;
     }
 
     /* Các nút thao tác cuối form trải đều 100% chiều ngang để bấm ngón cái dễ dàng */

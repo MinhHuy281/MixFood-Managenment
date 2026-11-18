@@ -1,4 +1,4 @@
-# File này chịu trách nhiệm khai báo cấu hình ứng dụng AuditConfig cho phân hệ Nhật ký hoạt động.
+# Khai báo cấu hình ứng dụng AuditConfig cho phân hệ Nhật ký hoạt động.
 from django.apps import AppConfig
 
 
