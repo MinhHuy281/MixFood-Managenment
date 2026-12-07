@@ -360,6 +360,32 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    max-height: min(520px, calc(100dvh - 280px));
+    min-height: 240px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) rgba(15, 23, 42, 0.6);
+}
+
+.live-feed-list::-webkit-scrollbar {
+    width: 7px;
+}
+
+.live-feed-list::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 999px;
+}
+
+.live-feed-list::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.45);
+    border-radius: 999px;
+}
+
+.live-feed-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(52, 211, 153, 0.65);
 }
 
 .feed-item {
@@ -697,6 +723,404 @@
     font-weight: 600;
     font-size: 12.5px;
     transition: all 0.15s ease;
+}
+
+/* --- Thống kê Món Bán Chạy / Ưa Thích & Món Ít Gọi Nhất (Tab Doanh số) --- */
+.menu-insights-panel {
+    margin-top: 16px;
+    background: #111a2e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.mi-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mi-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.mi-subtitle {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.mi-period-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.mi-period-btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mi-period-btn.active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: #10b981;
+    color: #34d399;
+}
+
+.mi-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.mi-kpi-box {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.mi-kpi-label {
+    display: block;
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.mi-kpi-val {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mi-kpi-fire .mi-kpi-val { color: #34d399; }
+.mi-kpi-good .mi-kpi-val { color: #38bdf8; }
+.mi-kpi-low .mi-kpi-val { color: #fbbf24; }
+.mi-kpi-zero .mi-kpi-val { color: #f87171; }
+
+.mi-charts-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.mi-chart-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.mi-card-heading {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+
+.mi-donut-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.mi-donut-legend {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mi-legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+}
+
+.mi-legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.mi-bars-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mi-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mi-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.mi-bar-name {
+    color: #f1f5f9;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mi-bar-stat {
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.mi-bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+
+.mi-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+.mi-bar-fill.is-top {
+    background: linear-gradient(90deg, #059669, #34d399);
+}
+
+.mi-bar-fill.is-least {
+    background: linear-gradient(90deg, #d97706, #f87171);
+}
+
+.mi-pruning-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.mi-pruning-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mi-mode-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.mi-mode-btn {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mi-mode-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #7dd3fc;
+}
+
+.mi-filter-inputs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mi-select,
+.mi-input {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 12px;
+}
+
+.mi-table-scroll {
+    max-height: 350px;
+    overflow-y: auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.45);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) rgba(15, 23, 42, 0.6);
+}
+
+.mi-table-scroll::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+.mi-table-scroll::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 999px;
+}
+
+.mi-table-scroll::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.45);
+    border-radius: 999px;
+}
+
+.mi-table-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(52, 211, 153, 0.65);
+}
+
+.mi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.mi-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0f172a;
+    text-align: left;
+    padding: 9px 10px;
+    color: #94a3b8;
+    font-size: 11px;
+    text-transform: uppercase;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+    white-space: nowrap;
+}
+
+.mi-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    vertical-align: middle;
+}
+
+.mi-table .text-right {
+    text-align: right;
+}
+
+.mi-tier-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mi-tier-good {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+}
+
+.mi-tier-low {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+}
+
+.mi-tier-zero {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+.mi-toggle-avail-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    white-space: nowrap;
+}
+
+.mi-toggle-avail-btn.is-restore {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+}
+
+.mi-empty-cell {
+    text-align: center;
+    padding: 20px !important;
+    color: #94a3b8;
+}
+
+@media (max-width: 1024px) {
+    .mi-charts-grid {
+        grid-template-columns: 1fr;
+    }
+    .mi-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .menu-insights-panel {
+        padding: 12px;
+    }
+    .mi-filter-inputs {
+        width: 100%;
+    }
+    .mi-select,
+    .mi-input {
+        flex: 1 1 140px;
+    }
+    .mi-table-scroll {
+        max-height: 310px;
+    }
+    .live-feed-list {
+        max-height: min(430px, calc(100dvh - 310px));
+    }
 }
 
 .btn-goto-report:hover {

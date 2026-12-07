@@ -462,11 +462,11 @@
                     <div class="inv-date-custom-group">
                         <div class="inv-date-input-wrap">
                             <label>Từ ngày</label>
-                            <input type="date" id="inv-ledger-date-from" class="inv-input-date">
+                            <input type="date" id="inv-ledger-date-from" class="inv-input-date" value="{% now 'Y-m-d' %}">
                         </div>
                         <div class="inv-date-input-wrap">
                             <label>Đến ngày</label>
-                            <input type="date" id="inv-ledger-date-to" class="inv-input-date">
+                            <input type="date" id="inv-ledger-date-to" class="inv-input-date" value="{% now 'Y-m-d' %}">
                         </div>
                     </div>
                     <div class="inv-search-group u-inve-199b6f0e">

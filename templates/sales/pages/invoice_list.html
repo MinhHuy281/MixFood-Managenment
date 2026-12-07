@@ -43,7 +43,7 @@
                 <select id="page-filter-cashier" name="cashier" class="filter-select" title="Nhân viên">
                     <option value="all">&lt;Nhân viên&gt;</option>
                     {% for c in cashiers %}
-                    <option value="{{ c.pk }}" {% if filters.cashier == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.get_full_name|default:c.username }}</option>
+                    <option value="{{ c.pk }}" {% if filters.cashier == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.username }}</option>
                     {% endfor %}
                 </select>
 
@@ -123,7 +123,7 @@
                     <tr class="{% if invoice.status == 'cancelled' %}row-cancelled{% endif %} invoice-row-clickable" data-code="{{ invoice.invoice_code }}" title="Nhấp đúp hoặc bấm Sửa để chỉnh sửa hóa đơn #{{ invoice.invoice_code }}">
                         <td><strong class="invoice-code-badge">#{{ invoice.invoice_code }}</strong></td>
                         <td class="text-muted">{{ invoice.paid_at|date:'d/m/Y h:i A' }}</td>
-                        <td><span class="user-chip-cell">{{ invoice.cashier.get_full_name|default:invoice.cashier.username }}</span></td>
+                        <td><span class="user-chip-cell">{{ invoice.cashier.username }}</span></td>
                         <td class="text-right">{{ invoice.subtotal|vnd }} đ</td>
                         <td class="text-right text-muted">0</td>
                         <td class="text-right text-muted">{{ invoice.surcharge_amount|vnd }}</td>

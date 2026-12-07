@@ -257,6 +257,104 @@
                         <span>&rarr;</span>
                     </a>
                 </div>
+
+                <!-- # PHÂN TÍCH MÓN BÁN CHẠY / ƯA THÍCH & MÓN ÍT GỌI NHẤT + BIỂU ĐỒ -->
+                <div class="menu-insights-panel" id="admin-menu-insights" data-api-url="{% url 'admin_menu_insights_api' %}" data-toggle-url="{% url 'admin_menu_save_api' %}">
+                    <div class="mi-header-row">
+                        <div>
+                            <h3 class="mi-title">🔥 Thống kê Món Ưa Thích & Món Ít Gọi Nhất</h3>
+                            <p class="mi-subtitle">Phân tích độ ưa chuộng thực đơn & nhận diện nhanh món ế để tối ưu menu (<span id="mi-period-label">30 ngày gần nhất</span>)</p>
+                        </div>
+                        <div class="mi-period-pills" role="tablist" aria-label="Khoảng thời gian thống kê món">
+                            <button type="button" class="mi-period-btn" data-period="today">Hôm nay</button>
+                            <button type="button" class="mi-period-btn" data-period="7d">7 ngày</button>
+                            <button type="button" class="mi-period-btn active" data-period="30d">30 ngày</button>
+                            <button type="button" class="mi-period-btn" data-period="all">Tất cả</button>
+                        </div>
+                    </div>
+
+                    <div class="mi-summary-grid">
+                        <div class="mi-kpi-box mi-kpi-fire">
+                            <span class="mi-kpi-label">🔥 Ưa thích nhất</span>
+                            <strong class="mi-kpi-val" id="mi-top-dish">Đang tải...</strong>
+                        </div>
+                        <div class="mi-kpi-box mi-kpi-good">
+                            <span class="mi-kpi-label">✅ Bán tốt (&ge;3 phần)</span>
+                            <strong class="mi-kpi-val" id="mi-good-count">0 món</strong>
+                        </div>
+                        <div class="mi-kpi-box mi-kpi-low">
+                            <span class="mi-kpi-label">⚠️ Ít gọi (1–2 phần)</span>
+                            <strong class="mi-kpi-val" id="mi-low-count">0 món</strong>
+                        </div>
+                        <div class="mi-kpi-box mi-kpi-zero">
+                            <span class="mi-kpi-label">❄️ 0 lượt gọi (Cân nhắc loại)</span>
+                            <strong class="mi-kpi-val" id="mi-zero-count">0 món</strong>
+                        </div>
+                    </div>
+
+                    <!-- # KHỐI BIỂU ĐỒ TRỰC QUAN -->
+                    <div class="mi-charts-grid">
+                        <div class="mi-chart-card">
+                            <h4 class="mi-card-heading">🍩 Biểu đồ cơ cấu hiệu quả Thực đơn</h4>
+                            <div class="mi-donut-wrap" id="mi-donut-wrap">
+                                <!-- Rendered via SVG JS -->
+                            </div>
+                        </div>
+                        <div class="mi-chart-card">
+                            <h4 class="mi-card-heading">🏆 Biểu đồ Món Bán Chạy / Ưa Thích Nhất</h4>
+                            <div class="mi-bars-list" id="mi-top-bars">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+                        <div class="mi-chart-card">
+                            <h4 class="mi-card-heading">📉 Biểu đồ Món Ít Được Gọi Nhất</h4>
+                            <div class="mi-bars-list" id="mi-least-bars">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- # BỘ LỌC NHẬN DIỆN NHANH MÓN ÍT BÁN ĐỂ CÂN NHẮC LOẠI KHỎI MENU -->
+                    <div class="mi-pruning-card">
+                        <div class="mi-pruning-toolbar">
+                            <div class="mi-mode-tabs">
+                                <button type="button" class="mi-mode-btn active" data-mode="prune">⚠️ Món ít bán / 0 lượt (Cân nhắc loại)</button>
+                                <button type="button" class="mi-mode-btn" data-mode="zero">❄️ Chưa bán phần nào (0)</button>
+                                <button type="button" class="mi-mode-btn" data-mode="top">🔥 Món bán chạy nhất</button>
+                                <button type="button" class="mi-mode-btn" data-mode="all">📋 Tất cả món</button>
+                            </div>
+                            <div class="mi-filter-inputs">
+                                <select id="admin-mi-category" class="mi-select">
+                                    <option value="">Tất cả nhóm món</option>
+                                    {% for cat in menu_categories %}
+                                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="search" id="admin-mi-search" class="mi-input" placeholder="🔍 Tìm tên hoặc mã món...">
+                            </div>
+                        </div>
+
+                        <div class="mi-table-scroll">
+                            <table class="mi-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Món ăn / Đồ uống</th>
+                                        <th>Nhóm</th>
+                                        <th class="text-right">Giá bán</th>
+                                        <th class="text-right">Đã bán</th>
+                                        <th class="text-right">Doanh thu</th>
+                                        <th>Đánh giá</th>
+                                        <th class="text-right">Thao tác Menu</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mi-items-tbody">
+                                    <tr><td colspan="8" class="mi-empty-cell">Đang phân tích dữ liệu món ăn...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 

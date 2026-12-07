@@ -182,6 +182,8 @@ def admin_live_dashboard(request):
         is_active=True
     ).order_by('username')
 
+    menu_categories = Category.objects.filter(is_active=True).order_by('display_order', 'name')
+
     context = {
         'current_time': now,
         'kpi_revenue_today': _format_money(total_revenue),
@@ -193,6 +195,7 @@ def admin_live_dashboard(request):
         'areas': areas,
         'recent_logs': recent_logs,
         'active_staff_users': active_staff_users,
+        'menu_categories': menu_categories,
         'user': request.user,
     }
     return render(request, 'dashboard/pages/admin_live_dashboard.html', context)
@@ -1187,4 +1190,135 @@ def admin_reports_view(request):
         'stats': stats,
         'eod': eod,
         'avg_order_formatted': _format_money(avg_order),
+    })
+
+
+@never_cache
+@require_GET
+def admin_menu_insights_api(request):
+    """API thống kê món bán chạy / ưa thích nhất & món ít được gọi nhất tại tab Doanh số Admin."""
+    if not request.user.is_authenticated or not _check_admin_privilege(request.user):
+        return JsonResponse({'ok': False, 'error': 'Quyền truy cập bị từ chối.'}, status=401)
+
+    from datetime import timedelta
+    period = (request.GET.get('period') or '30d').strip().lower()
+    category_id = (request.GET.get('category_id') or '').strip()
+
+    now = timezone.localtime()
+    today = now.date()
+    start_dt = None
+    period_label = '30 ngày gần nhất'
+    if period == 'today':
+        start_dt = timezone.make_aware(datetime.combine(today, time.min))
+        period_label = 'Hôm nay'
+    elif period == '7d':
+        start_dt = timezone.make_aware(datetime.combine(today - timedelta(days=6), time.min))
+        period_label = '7 ngày gần nhất'
+    elif period == '30d':
+        start_dt = timezone.make_aware(datetime.combine(today - timedelta(days=29), time.min))
+        period_label = '30 ngày gần nhất'
+    else:
+        period = 'all'
+        period_label = 'Toàn thời gian'
+
+    products_qs = Product.objects.filter(is_active=True).select_related('category').order_by('category__display_order', 'name')
+    if category_id and category_id.isdigit():
+        products_qs = products_qs.filter(category_id=int(category_id))
+    products = list(products_qs)
+
+    inv_filter = {'order__invoice__status': Invoice.Status.PAID, 'status': OrderItem.Status.ACTIVE}
+    if start_dt is not None:
+        inv_filter['order__invoice__paid_at__gte'] = start_dt
+    if category_id and category_id.isdigit():
+        inv_filter['product__category_id'] = int(category_id)
+
+    agg_rows = (
+        OrderItem.objects.filter(**inv_filter)
+        .values('product_id')
+        .annotate(
+            qty_sold=Sum('quantity'),
+            revenue=Sum('total_amount'),
+            order_count=Count('order_id', distinct=True),
+        )
+    )
+    sold_map = {
+        r['product_id']: {
+            'qty_sold': int(r['qty_sold'] or 0),
+            'revenue': Decimal(str(r['revenue'] or 0)),
+            'order_count': int(r['order_count'] or 0),
+        }
+        for r in agg_rows
+        if r['product_id']
+    }
+
+    all_items = []
+    total_qty_sold = 0
+    for p in products:
+        info = sold_map.get(p.id, {'qty_sold': 0, 'revenue': Decimal('0'), 'order_count': 0})
+        qty = info['qty_sold']
+        rev = info['revenue']
+        if rev <= 0 and qty > 0:
+            rev = (p.price or Decimal('0')) * qty
+        total_qty_sold += qty
+
+        if qty == 0:
+            tier = 'zero'
+            tier_label = '0 lượt gọi • Cân nhắc loại'
+        elif qty <= 2:
+            tier = 'low'
+            tier_label = 'Ít gọi (1–2 phần)'
+        else:
+            tier = 'good'
+            tier_label = 'Bán tốt / Ưa thích'
+
+        all_items.append({
+            'id': p.id,
+            'code': p.code or '',
+            'name': p.name,
+            'category_id': p.category_id,
+            'category_name': p.category.name if p.category else 'Khác',
+            'unit': p.unit or 'Phần',
+            'price': float(p.price or 0),
+            'price_formatted': _format_money(p.price or 0),
+            'is_available': bool(p.is_available),
+            'qty_sold': qty,
+            'order_count': info['order_count'],
+            'revenue': float(rev),
+            'revenue_formatted': _format_money(rev),
+            'tier': tier,
+            'tier_label': tier_label,
+        })
+
+    # Sắp xếp Top bán chạy (giảm dần theo số lượng, sau đó doanh thu)
+    sorted_desc = sorted(all_items, key=lambda x: (-x['qty_sold'], -x['revenue'], x['name']))
+    top_favorites = [x for x in sorted_desc if x['qty_sold'] > 0][:8]
+
+    # Sắp xếp Món ít gọi nhất:
+    # - 1 nhóm các món có bán nhưng rất ít (1..2 phần) + các món 0 lượt gọi
+    sorted_asc = sorted(all_items, key=lambda x: (x['qty_sold'], x['revenue'], x['name']))
+    least_nonzero = [x for x in sorted_asc if x['qty_sold'] > 0][:8]
+    least_ordered = sorted_asc[:12]
+
+    good_count = sum(1 for x in all_items if x['tier'] == 'good')
+    low_count = sum(1 for x in all_items if x['tier'] == 'low')
+    zero_count = sum(1 for x in all_items if x['tier'] == 'zero')
+    top_one = top_favorites[0] if top_favorites else None
+
+    return JsonResponse({
+        'ok': True,
+        'period': period,
+        'period_label': period_label,
+        'summary': {
+            'total_dishes': len(all_items),
+            'total_qty_sold': total_qty_sold,
+            'good_count': good_count,
+            'low_count': low_count,
+            'zero_count': zero_count,
+            'top_dish_name': top_one['name'] if top_one else 'Chưa có dữ liệu',
+            'top_dish_qty': top_one['qty_sold'] if top_one else 0,
+        },
+        'top_favorites': top_favorites,
+        'least_nonzero': least_nonzero,
+        'least_ordered': least_ordered,
+        'all_items': sorted_desc,
     })

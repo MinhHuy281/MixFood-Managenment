@@ -1294,7 +1294,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (shouldPrintBill && result.bill && typeof window.printPosThermalBill === 'function') {
                 window.printPosThermalBill(result.bill, {
                     isReprint: false,
-                    autoPrint: true,
+                    autoPrint: false,
                     doneText: 'Hoàn tất & Đóng (Cập nhật bàn)',
                     onClose: () => window.location.reload(),
                 });
@@ -1998,6 +1998,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 row.remove();
             }
             closeInvoiceDeleteDialog();
+            refreshDishAvailability();
             showToast(result.message || `Đã xóa hóa đơn #${invoiceCode}.`);
         } catch (err) {
             showToast(err.message || 'Lỗi kết nối khi xóa hóa đơn.');
@@ -2285,6 +2286,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (totalElement) totalElement.textContent = formatMoney(summary.total);
         renderOpenAction();
+        if (typeof recomputeLiveMenuAvailabilityFromCarts === 'function') {
+            recomputeLiveMenuAvailabilityFromCarts();
+        }
     };
 
     document.querySelectorAll('.table').forEach((tableButton) => {
@@ -2661,22 +2665,94 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    let posRawIngredients = null;
+    let posProductRecipes = null;
+
+    function recomputeLiveMenuAvailabilityFromCarts() {
+        if (!posRawIngredients || !posProductRecipes) return;
+
+        // Gom tổng lượng nguyên liệu đang được giữ bởi tất cả các bàn đang mở trên POS
+        const reservedByIng = {};
+        const accumulateCartMap = (cMap) => {
+            if (!cMap || typeof cMap.forEach !== 'function') return;
+            cMap.forEach((item) => {
+                const pid = String(item.product_id || '');
+                const qty = Number(item.quantity) || 0;
+                if (!pid || qty <= 0) return;
+                const rList = posProductRecipes[pid];
+                if (!Array.isArray(rList)) return;
+                rList.forEach((ri) => {
+                    const ingId = String(ri.ing_id);
+                    reservedByIng[ingId] = (reservedByIng[ingId] || 0) + (Number(ri.req_stock) || 0) * qty;
+                });
+            });
+        };
+
+        tableOrders.forEach((tData, tId) => {
+            if (selectedTableId && String(tId) === String(selectedTableId)) return;
+            if (tData && tData.cart) accumulateCartMap(tData.cart);
+        });
+        if (selectedTableId && cart && cart.size > 0) {
+            accumulateCartMap(cart);
+        }
+
+        const eps = 1e-9;
+        const computedAvail = {};
+        Object.keys(posProductRecipes).forEach((pid) => {
+            const rList = posProductRecipes[pid];
+            if (!Array.isArray(rList) || !rList.length) return;
+            let minServings = null;
+            const missing = [];
+            rList.forEach((ri) => {
+                const ingId = String(ri.ing_id);
+                const ingInfo = posRawIngredients[ingId];
+                if (!ingInfo) return;
+                const req = Number(ri.req_stock) || 0;
+                if (req <= 0) return;
+                const avail = Math.max(0, (Number(ingInfo.avail_stock) || 0) - (reservedByIng[ingId] || 0));
+                const possible = avail > 0 ? Math.floor((avail + eps) / req) : 0;
+                if (minServings === null || possible < minServings) {
+                    minServings = possible;
+                }
+                if (avail + eps < req) {
+                    missing.push(ingInfo.name);
+                }
+            });
+            if (minServings !== null) {
+                computedAvail[pid] = {
+                    has_recipe: true,
+                    available_servings: Math.max(0, minServings),
+                    is_out_of_stock: minServings <= 0,
+                    missing_ingredients: missing,
+                };
+            }
+        });
+        applyDishAvailabilityMap(computedAvail);
+    }
+
     const refreshDishAvailability = async () => {
         try {
             const resp = await fetch('/inventory/api/products-availability/', { cache: 'no-store' });
             if (!resp.ok) return;
             const data = await resp.json();
-            if (data && data.ok && data.availability) {
-                applyDishAvailabilityMap(data.availability);
+            if (data && data.ok) {
+                if (data.raw_ingredients && data.product_recipes) {
+                    posRawIngredients = data.raw_ingredients;
+                    posProductRecipes = data.product_recipes;
+                    recomputeLiveMenuAvailabilityFromCarts();
+                } else if (data.availability) {
+                    applyDishAvailabilityMap(data.availability);
+                }
             }
         } catch (_err) {
             // Bỏ qua lỗi mạng tạm thời khi đồng bộ tồn món
         }
     };
     window.refreshPosDishAvailability = refreshDishAvailability;
+    refreshDishAvailability();
 
-    // Tự động đồng bộ lại trạng thái còn món / hết món khi đóng modal Kho hàng hoặc Định lượng
-    ['modal-inventory-manager', 'pos-recipe-admin-modal'].forEach((modalId) => {
+    // Tự động đồng bộ lại trạng thái còn món / hết món khi đóng modal Kho hàng, Nguyên liệu hoặc Định lượng
+    ['modal-inventory-manager', 'pos-recipe-admin-modal', 'pos-ingredient-admin-modal'].forEach((modalId) => {
         const modalEl = document.getElementById(modalId);
         if (!modalEl) return;
         const observer = new MutationObserver(() => {

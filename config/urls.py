@@ -13,6 +13,7 @@ from dashboard.admin_views import (
     admin_live_dashboard,
     admin_login_view,
     admin_logout_view,
+    admin_menu_insights_api,
     admin_menu_save_api,
     admin_menu_view,
     admin_permissions_save_api,
@@ -56,6 +57,7 @@ urlpatterns = [
 
     path('admin/invoices/', admin_invoices_view, name='admin_invoices'),
     path('admin/reports/', admin_reports_view, name='admin_reports'),
+    path('admin/api/menu-insights/', admin_menu_insights_api, name='admin_menu_insights_api'),
 
     # Django Models Admin gốc (vẫn bảo toàn nguyên vẹn tại /admin/django/)
     path('admin/django/', admin.site.urls),

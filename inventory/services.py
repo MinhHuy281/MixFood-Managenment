@@ -15,8 +15,18 @@ from .models import (
 )
 
 
+def _resolve_bill_label(reference_id, invoice_code=None):
+    if not invoice_code and reference_id:
+        try:
+            from sales.models import Invoice
+            invoice_code = Invoice.objects.filter(order_id=reference_id).values_list('invoice_code', flat=True).first()
+        except Exception:
+            invoice_code = None
+    return f'HĐ #{invoice_code}' if invoice_code else f'đơn #{reference_id}'
+
+
 @transaction.atomic
-def deduct_for_sale(order_items, user, reference_id):
+def deduct_for_sale(order_items, user, reference_id, invoice_code=None):
     # Hàm này dùng để: Tự động quét định lượng (BOM), áp dụng quy đổi đơn vị (UoM Conversion) và ưu tiên trừ vào lượng hàng đã tách chờ bán tại Quầy/Bếp (prep_stock), nếu thiếu mới trừ tiếp vào Kho tổng (current_stock). (Input: order_items, user, reference_id; Output: kết quả xử lý hoặc HttpResponse/JsonResponse tương ứng).
     required = {}
     for order_item in order_items:
@@ -73,6 +83,7 @@ def deduct_for_sale(order_items, user, reference_id):
                 f'(Kho tổng: {curr:.2f} {unit}, Chờ bán: {prep:.2f} {sub_u}, cần: {req:.2f} {unit}).'
             )
 
+    bill_label = _resolve_bill_label(reference_id, invoice_code)
     transactions = []
     for ingredient_id, data in required.items():
         ingredient = locked[ingredient_id]
@@ -81,7 +92,48 @@ def deduct_for_sale(order_items, user, reference_id):
         req_prep = data['prep_quantity']
         curr_prep = ingredient.prep_stock or Decimal('0')
 
-        if curr_prep >= req_prep and curr_prep > 0:
+        if pack_size > 1:
+            if curr_prep < req_prep and (ingredient.current_stock or Decimal('0')) > 0:
+                import math
+                missing_prep = req_prep - curr_prep
+                curr_main = ingredient.current_stock or Decimal('0')
+                needed_units = Decimal(str(math.ceil(float(missing_prep / pack_size))))
+                unpack_qty = min(curr_main, needed_units) if curr_main >= needed_units else curr_main
+                added_prep = (unpack_qty * pack_size).quantize(Decimal('0.001'))
+                ingredient.current_stock = (curr_main - unpack_qty).quantize(Decimal('0.001'))
+                curr_prep = (curr_prep + added_prep).quantize(Decimal('0.001'))
+                ingredient.prep_stock = curr_prep
+                ingredient.save(update_fields=('current_stock', 'prep_stock', 'updated_at'))
+                sub_u = ingredient.unpacked_unit or 'phần'
+                StockTransaction.objects.create(
+                    ingredient=ingredient,
+                    transaction_type=StockTransaction.TransactionType.ISSUE,
+                    quantity=-unpack_qty,
+                    unit_cost=ingredient.average_cost,
+                    balance_after=ingredient.current_stock,
+                    prep_balance_after=ingredient.prep_stock,
+                    reference_type='auto_unpack',
+                    reference_id=reference_id,
+                    note=f'Tự động tách {unpack_qty:g} {ingredient.unit} -> +{added_prep:g} {sub_u} chờ bán ({bill_label})',
+                    created_by=user,
+                )
+
+            ingredient.prep_stock = max(Decimal('0'), (curr_prep - req_prep).quantize(Decimal('0.001')))
+            ingredient.save(update_fields=('prep_stock', 'updated_at'))
+            prep_fmt = f'{int(req_prep)}' if req_prep == int(req_prep) else f'{req_prep:.2f}'.rstrip('0').rstrip('.')
+            transactions.append(StockTransaction.objects.create(
+                ingredient=ingredient,
+                transaction_type=StockTransaction.TransactionType.SALE,
+                quantity=-req_stock,
+                unit_cost=ingredient.average_cost,
+                balance_after=ingredient.current_stock,
+                prep_balance_after=ingredient.prep_stock,
+                reference_type='order_prep',
+                reference_id=reference_id,
+                note=f'Tự động xuất bán {bill_label} (Trừ {prep_fmt} {ingredient.unpacked_unit} chờ bán)',
+                created_by=user,
+            ))
+        elif curr_prep >= req_prep and curr_prep > 0:
             # Trừ hoàn toàn từ lượng đã xuất ra chờ bán (prep_stock)
             ingredient.prep_stock = (curr_prep - req_prep).quantize(Decimal('0.001'))
             ingredient.save(update_fields=('prep_stock', 'updated_at'))
@@ -92,9 +144,10 @@ def deduct_for_sale(order_items, user, reference_id):
                 quantity=-req_stock,
                 unit_cost=ingredient.average_cost,
                 balance_after=ingredient.current_stock,
+                prep_balance_after=ingredient.prep_stock,
                 reference_type='order_prep',
                 reference_id=reference_id,
-                note=f'Tự động xuất bán đơn #{reference_id} (Trừ {prep_fmt} {ingredient.unpacked_unit} chờ bán)',
+                note=f'Tự động xuất bán {bill_label} (Trừ {prep_fmt} {ingredient.unpacked_unit} chờ bán)',
                 created_by=user,
             ))
         elif curr_prep > 0:
@@ -111,9 +164,10 @@ def deduct_for_sale(order_items, user, reference_id):
                 quantity=-used_stock_from_prep,
                 unit_cost=ingredient.average_cost,
                 balance_after=ingredient.current_stock,
+                prep_balance_after=Decimal('0'),
                 reference_type='order_prep',
                 reference_id=reference_id,
-                note=f'Tự động xuất bán đơn #{reference_id} (Trừ {used_prep:.2f} {ingredient.unpacked_unit} chờ bán)',
+                note=f'Tự động xuất bán {bill_label} (Trừ {used_prep:.2f} {ingredient.unpacked_unit} chờ bán)',
                 created_by=user,
             ))
             transactions.append(StockTransaction.objects.create(
@@ -122,13 +176,14 @@ def deduct_for_sale(order_items, user, reference_id):
                 quantity=-rem_stock,
                 unit_cost=ingredient.average_cost,
                 balance_after=ingredient.current_stock,
+                prep_balance_after=Decimal('0'),
                 reference_type='order',
                 reference_id=reference_id,
-                note=f'Tự động xuất kho bán hàng đơn #{reference_id}',
+                note=f'Tự động xuất kho bán hàng {bill_label}',
                 created_by=user,
             ))
         else:
-            # Chưa tách ra chờ bán -> Trừ trực tiếp vào kho tổng (current_stock)
+            # Nguyên liệu không có quy cách tách lẻ -> Trừ trực tiếp vào kho tổng (current_stock)
             ingredient.current_stock -= req_stock
             ingredient.save(update_fields=('current_stock', 'updated_at'))
             transactions.append(StockTransaction.objects.create(
@@ -137,9 +192,10 @@ def deduct_for_sale(order_items, user, reference_id):
                 quantity=-req_stock,
                 unit_cost=ingredient.average_cost,
                 balance_after=ingredient.current_stock,
+                prep_balance_after=ingredient.prep_stock,
                 reference_type='order',
                 reference_id=reference_id,
-                note=f'Tự động xuất kho bán hàng đơn #{reference_id}',
+                note=f'Tự động xuất kho bán hàng {bill_label}',
                 created_by=user,
             ))
     return transactions
@@ -167,6 +223,7 @@ def receive_stock(receipt, user):
             quantity=item.quantity,
             unit_cost=item.unit_cost,
             balance_after=new_stock,
+            prep_balance_after=ingredient.prep_stock,
             reference_type='stock_receipt',
             reference_id=receipt.pk,
             note=f'Nhập kho {receipt.receipt_code}',
@@ -178,7 +235,7 @@ def receive_stock(receipt, user):
 
 
 @transaction.atomic
-def restore_stock_for_cancelled_sale(order_id, user=None, reason=''):
+def restore_stock_for_cancelled_sale(order_id, user=None, reason='', invoice_code=None):
     # Hàm này dùng để: Tự động hoàn trả lại đúng số NVL đã trừ vào Thẻ kho / Quầy chờ bán khi Hóa đơn bị Hủy hoặc Hoàn tác. (Input: order_id, user, reason; Output: kết quả xử lý hoặc HttpResponse/JsonResponse tương ứng).
     if not order_id:
         return []
@@ -230,7 +287,8 @@ def restore_stock_for_cancelled_sale(order_id, user=None, reason=''):
                 ing.current_stock += restore_qty
                 ing.save(update_fields=('current_stock', 'updated_at'))
 
-            restore_note = f'Tự động hoàn kho do hủy/hoàn tác đơn #{order_id}'
+            bill_label = _resolve_bill_label(order_id, invoice_code=invoice_code)
+            restore_note = f'Tự động hoàn kho do hủy/hoàn tác {bill_label}'
             if reason:
                 restore_note += f': {reason}'
             restore_transactions.append(
@@ -240,6 +298,7 @@ def restore_stock_for_cancelled_sale(order_id, user=None, reason=''):
                     quantity=restore_qty,
                     unit_cost=tx.unit_cost or ing.average_cost,
                     balance_after=ing.current_stock,
+                    prep_balance_after=ing.prep_stock,
                     reference_type=tx.reference_type,
                     reference_id=order_id,
                     note=restore_note[:255],
@@ -249,9 +308,9 @@ def restore_stock_for_cancelled_sale(order_id, user=None, reason=''):
     return restore_transactions
 
 
-def restore_stock_for_undone_sale(order_id, user=None, reason=''):
+def restore_stock_for_undone_sale(order_id, user=None, reason='', invoice_code=None):
     # Hàm này dùng để: Tương thích ngược: gọi restore_stock_for_cancelled_sale. (Input: order_id, user, reason; Output: kết quả xử lý hoặc HttpResponse/JsonResponse tương ứng).
-    return restore_stock_for_cancelled_sale(order_id, user=user, reason=reason)
+    return restore_stock_for_cancelled_sale(order_id, user=user, reason=reason, invoice_code=invoice_code)
 
 
 @transaction.atomic
@@ -309,7 +368,9 @@ def adjust_stock_for_invoice_edit(order, user=None, reason=''):
     from sales.models import OrderItem
     active_items = list(order.items.filter(status=OrderItem.Status.ACTIVE))
     if active_items:
-        return deduct_for_sale(active_items, user, order.pk)
+        inv_obj = getattr(order, 'invoice', None)
+        inv_code = getattr(inv_obj, 'invoice_code', None) if inv_obj else None
+        return deduct_for_sale(active_items, user, order.pk, invoice_code=inv_code)
     return []
 
 
@@ -413,6 +474,7 @@ def create_and_confirm_receipt(user, supplier, note, items_data, request=None):
             quantity=qty,
             unit_cost=cost,
             balance_after=new_stock,
+            prep_balance_after=ingredient.prep_stock,
             reference_type='stock_receipt',
             reference_id=receipt.pk,
             note=f'Nhập kho {receipt.receipt_code}' + (f' ({supplier})' if supplier else ''),
@@ -513,6 +575,7 @@ def create_and_confirm_issue(user, issue_type, receiver, note, items_data, reque
             quantity=-qty,
             unit_cost=unit_cost,
             balance_after=new_stock,
+            prep_balance_after=ingredient.prep_stock,
             reference_type='stock_issue',
             reference_id=issue.pk,
             note=tx_note[:255],
@@ -587,6 +650,7 @@ def create_and_confirm_adjustment(user, note, items_data, request=None):
                 quantity=diff_qty,
                 unit_cost=unit_cost,
                 balance_after=actual_stock,
+                prep_balance_after=ingredient.prep_stock,
                 reference_type='stock_adjustment',
                 reference_id=adjustment.pk,
                 note=f'Kiểm kê cân đối kho {adjustment.adjustment_code}' + (f': {note}' if note else ''),
@@ -610,17 +674,46 @@ def create_and_confirm_adjustment(user, note, items_data, request=None):
     return adjustment
 
 
-def get_products_availability(product_ids=None):
+def get_products_availability(product_ids=None, deduct_open_orders=False):
     """Tính số phần còn lại có thể bán và trạng thái hết nguyên liệu cho từng món theo Định lượng (Recipe) & tồn kho hiện tại."""
     recipe_qs = RecipeItem.objects.filter(recipe__is_active=True).select_related('recipe', 'ingredient')
     if product_ids is not None:
         recipe_qs = recipe_qs.filter(recipe__product_id__in=product_ids)
 
     grouped = {}
+    all_ing_map = {}
     for ri in recipe_qs:
         pid = ri.recipe.product_id
         grouped.setdefault(pid, []).append(ri)
+        if ri.ingredient_id and ri.ingredient:
+            all_ing_map[ri.ingredient_id] = ri.ingredient
 
+    reserved_by_ing = {}
+    if deduct_open_orders:
+        from sales.models import Order, OrderItem
+        open_items = list(
+            OrderItem.objects.filter(
+                order__status__in=[Order.Status.DRAFT, Order.Status.CONFIRMED],
+                status=OrderItem.Status.ACTIVE,
+            ).values('product_id', 'quantity')
+        )
+        if open_items:
+            open_pids = {oi['product_id'] for oi in open_items if oi['product_id']}
+            open_recipes = grouped if product_ids is None else {}
+            if product_ids is not None and open_pids:
+                for ri in RecipeItem.objects.filter(recipe__is_active=True, recipe__product_id__in=open_pids).select_related('recipe', 'ingredient'):
+                    open_recipes.setdefault(ri.recipe.product_id, []).append(ri)
+            for oi in open_items:
+                qty = Decimal(str(oi['quantity'] or 0))
+                if qty <= 0:
+                    continue
+                for ri in open_recipes.get(oi['product_id'], []):
+                    if ri.ingredient is None:
+                        continue
+                    req_s = convert_recipe_to_stock_qty(ri.ingredient, ri.quantity, ri.unit)
+                    reserved_by_ing[ri.ingredient_id] = reserved_by_ing.get(ri.ingredient_id, Decimal('0')) + (req_s * qty)
+
+    eps = Decimal('0.000000001')
     availability = {}
     for pid, items in grouped.items():
         min_servings = None
@@ -631,14 +724,15 @@ def get_products_availability(product_ids=None):
                 continue
             pack_size = ing.pack_size if ing.pack_size and ing.pack_size > 0 else Decimal('1')
             prep_in_stock = (ing.prep_stock or Decimal('0')) / pack_size
-            total_avail = (ing.current_stock or Decimal('0')) + prep_in_stock
+            raw_avail = (ing.current_stock or Decimal('0')) + prep_in_stock
+            total_avail = max(Decimal('0'), raw_avail - reserved_by_ing.get(ing.id, Decimal('0')))
             req_per_serving = convert_recipe_to_stock_qty(ing, ri.quantity, ri.unit)
             if req_per_serving <= 0:
                 continue
-            possible = int(total_avail // req_per_serving) if total_avail > 0 else 0
+            possible = int((total_avail + eps) // req_per_serving) if total_avail > 0 else 0
             if min_servings is None or possible < min_servings:
                 min_servings = possible
-            if total_avail < req_per_serving:
+            if (total_avail + eps) < req_per_serving:
                 missing.append(ing.name)
 
         if min_servings is None:
@@ -656,3 +750,37 @@ def get_products_availability(product_ids=None):
                 'missing_ingredients': missing,
             }
     return availability
+
+
+def get_pos_stock_sync_payload(product_ids=None):
+    """Trả về payload đầy đủ để POS đồng bộ tức thì số lượng gợi ý theo Kho tổng + Suất chờ bán + các bàn đang gọi món."""
+    recipe_qs = RecipeItem.objects.filter(recipe__is_active=True).select_related('recipe', 'ingredient')
+    if product_ids is not None:
+        recipe_qs = recipe_qs.filter(recipe__product_id__in=product_ids)
+
+    raw_ingredients = {}
+    product_recipes = {}
+    for ri in recipe_qs:
+        ing = ri.ingredient
+        if ing is None:
+            continue
+        pack_size = ing.pack_size if ing.pack_size and ing.pack_size > 0 else Decimal('1')
+        if str(ing.id) not in raw_ingredients:
+            raw_avail = (ing.current_stock or Decimal('0')) + ((ing.prep_stock or Decimal('0')) / pack_size)
+            raw_ingredients[str(ing.id)] = {
+                'avail_stock': float(raw_avail),
+                'name': ing.name,
+            }
+        req_s = convert_recipe_to_stock_qty(ing, ri.quantity, ri.unit)
+        if req_s > 0:
+            product_recipes.setdefault(str(ri.recipe.product_id), []).append({
+                'ing_id': str(ing.id),
+                'req_stock': float(req_s),
+            })
+
+    avail = get_products_availability(product_ids=product_ids, deduct_open_orders=True)
+    return {
+        'availability': {str(k): v for k, v in avail.items()},
+        'raw_ingredients': raw_ingredients,
+        'product_recipes': product_recipes,
+    }

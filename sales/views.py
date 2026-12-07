@@ -177,8 +177,6 @@ def checkout(request):
             order.total_amount = total_amount
             order.status = Order.Status.PAID
             order.save(update_fields=('subtotal', 'discount_amount', 'surcharge_amount', 'tax_amount', 'total_amount', 'status', 'updated_at'))
-            deduct_for_sale(order.items.all(), request.user, order.pk)
-
             invoice = Invoice.objects.create(
                 invoice_code=Invoice.next_invoice_code(),
                 order=order,
@@ -189,6 +187,7 @@ def checkout(request):
                 tax_amount=tax_amount,
                 total_amount=total_amount,
             )
+            deduct_for_sale(order.items.all(), request.user, order.pk, invoice_code=invoice.invoice_code)
             Payment.objects.create(invoice=invoice, method=payment_method, amount=total_amount, created_by=request.user)
             if table:
                 table.status = DiningTable.Status.AVAILABLE
@@ -302,6 +301,7 @@ def _serialize_invoice_bill_data(invoice):
         'time_range_display': time_range_display,
         'paid_at_display': paid_local.strftime('%d/%m/%Y %I:%M %p'),
         'cashier_id': invoice.cashier_id,
+        'cashier_username': invoice.cashier.username if invoice.cashier else '',
         'cashier_name': cashier_name,
         'payment_method': payment_method,
         'payment_method_display': payment_method_display,
@@ -471,7 +471,7 @@ def invoice_list(request):
             writer.writerow([
                 inv.invoice_code,
                 time_str,
-                inv.cashier.get_full_name() or inv.cashier.username,
+                inv.cashier.username if inv.cashier else '',
                 int(inv.subtotal),
                 0,
                 int(inv.surcharge_amount),
@@ -508,7 +508,7 @@ def invoice_list(request):
             items_data.append({
                 'invoice_code': inv.invoice_code,
                 'time': timezone.localtime(inv.paid_at).strftime('%d/%m/%Y %I:%M %p') if inv.paid_at else '-',
-                'cashier': inv.cashier.get_full_name() or inv.cashier.username,
+                'cashier': inv.cashier.username if inv.cashier else '',
                 'subtotal': float(inv.subtotal),
                 'subtotal_formatted': f'{inv.subtotal:,.0f}'.replace(',', '.'),
                 'hourly_fee': 0,
@@ -582,7 +582,7 @@ def invoice_detail_api(request, invoice_code):
     if not invoice:
         return JsonResponse({'ok': False, 'error': 'Không tìm thấy hóa đơn.'}, status=404)
 
-    cashiers = [{'id': u.id, 'name': u.get_full_name() or u.username} for u in User.objects.filter(is_active=True).order_by('username')]
+    cashiers = [{'id': u.id, 'name': u.username} for u in User.objects.filter(is_active=True).order_by('username')]
 
     products = [
         {'id': p.id, 'code': p.code, 'name': p.name, 'price': float(p.price), 'unit': p.unit}
@@ -824,7 +824,7 @@ def edit_invoice(request):
             'surcharge_formatted': f'{invoice.surcharge_amount:,.0f}'.replace(',', '.') if invoice.surcharge_amount else '0',
             'discount_formatted': f'{invoice.discount_amount:,.0f}'.replace(',', '.') if invoice.discount_amount else '',
             'tax_formatted': f'{invoice.tax_amount:,.0f}'.replace(',', '.') if invoice.tax_amount else '',
-            'cashier': invoice.cashier.get_full_name() or invoice.cashier.username,
+            'cashier': invoice.cashier.username if invoice.cashier else '',
             'payment_method': new_payment_method_display,
             'items_short': items_short,
         },
@@ -1335,7 +1335,7 @@ def undo_payment(request):
 
     with transaction.atomic():
         if order:
-            restore_stock_for_undone_sale(order.pk)
+            restore_stock_for_undone_sale(order.pk, user=request.user, invoice_code=inv_code)
 
         if table:
             table.status = DiningTable.Status.OCCUPIED

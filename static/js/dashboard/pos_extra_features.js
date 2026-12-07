@@ -1825,7 +1825,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         currentThermalOnClose = options.onClose || null;
         thermalDialog?.classList.add('single-slip');
-        if (thermalBadge) thermalBadge.textContent = options.isReprint ? 'IN LẠI HÓA ĐƠN • K80' : 'THANH TOÁN & IN BILL • K80';
+        if (thermalBadge) thermalBadge.textContent = options.isReprint ? 'IN LẠI HÓA ĐƠN' : 'THANH TOÁN & IN BILL';
         if (thermalTitle) {
             thermalTitle.textContent = `${options.isReprint ? 'In lại hóa đơn' : 'Hóa đơn thanh toán'} #${billData.invoice_code || ''} — ${billData.table_display || ''}`;
         }
@@ -1842,7 +1842,7 @@ document.addEventListener('DOMContentLoaded', () => {
         thermalModal.hidden = false;
         document.body.classList.add('pos-printing-thermal');
 
-        if (options.autoPrint !== false) {
+        if (options.autoPrint === true) {
             triggerBrowserThermalPrint();
         }
     };
@@ -1878,7 +1878,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         currentThermalOnClose = options.onClose || null;
         thermalDialog?.classList.add('single-slip');
-        if (thermalBadge) thermalBadge.textContent = 'KẾT CA LÀM VIỆC • K80';
+        if (thermalBadge) thermalBadge.textContent = 'KẾT CA LÀM VIỆC';
         if (thermalTitle) {
             thermalTitle.textContent = `Báo cáo kết ca — ${shiftReport.cashier_display || ''}`;
         }
@@ -1921,7 +1921,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const ca2 = { ...(shiftsByKey.thungan2 || eodData), unpaid_count: unpaidCnt, unpaid_amount_formatted: unpaidFmt };
         const combined = { ...(shiftsByKey.all || eodData), unpaid_count: unpaidCnt, unpaid_amount_formatted: unpaidFmt };
 
-        if (thermalBadge) thermalBadge.textContent = 'BÁO CÁO CUỐI NGÀY (2 CA THUNGAN1 & 2) • K80';
+        if (thermalBadge) thermalBadge.textContent = 'BÁO CÁO CUỐI NGÀY (2 CA THUNGAN1 & 2)';
         if (thermalTitle) {
             thermalTitle.textContent = `Báo cáo cuối ngày (${eodData.date_display || ''}) — Ca 1 (thungan1) & Ca 2 (thungan2)`;
         }

@@ -8,10 +8,9 @@
 
     const pad = (n) => String(n).padStart(2, '0');
 
-    const getFormattedDateTime = (date, isEnd = false) => {
+    const getFormattedDate = (date) => {
         const d = date || new Date();
-        const timePart = isEnd ? '23:59' : '00:00';
-        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${timePart}`;
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     };
 
     const removeVietnameseTones = (str) => {
@@ -207,14 +206,16 @@
         const els = getElements();
         if (!els.modal) return;
 
-        // Initialize default dates if empty
-        const now = new Date();
-        if (els.fromInput && !els.fromInput.value) {
-            els.fromInput.value = getFormattedDateTime(now, false);
+        // Initialize default dates to today (YYYY-MM-DD for <input type="date">)
+        const todayIso = getFormattedDate(new Date());
+        const needInitToday = els.modal.dataset.initDate !== todayIso;
+        if (els.fromInput && (!els.fromInput.value || needInitToday)) {
+            els.fromInput.value = todayIso;
         }
-        if (els.toInput && !els.toInput.value) {
-            els.toInput.value = getFormattedDateTime(now, true);
+        if (els.toInput && (!els.toInput.value || needInitToday)) {
+            els.toInput.value = todayIso;
         }
+        els.modal.dataset.initDate = todayIso;
 
         els.modal.hidden = false;
         fetchStatistics();
@@ -259,9 +260,15 @@
             }
         });
 
-        // Filter button
+        // Filter button & date pickers
         if (els.refreshBtn) {
             els.refreshBtn.addEventListener('click', fetchStatistics);
+        }
+        if (els.fromInput) {
+            els.fromInput.addEventListener('change', fetchStatistics);
+        }
+        if (els.toInput) {
+            els.toInput.addEventListener('change', fetchStatistics);
         }
 
         // Search dish

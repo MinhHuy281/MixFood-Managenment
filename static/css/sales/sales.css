@@ -918,10 +918,12 @@
     border-radius: 5px;
     font-size: 12.5px;
     font-family: inherit;
-    width: 140px;
+    min-width: 142px;
+    width: auto;
     background: #ffffff;
     color: #1e293b;
     outline: none;
+    cursor: pointer;
     transition: border-color 0.15s ease;
 }
 

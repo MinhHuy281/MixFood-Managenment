@@ -281,7 +281,9 @@
 
         function activateTab(targetTabId) {
             if (!targetTabId) return;
-            const normalizedId = targetTabId.startsWith('tab-') ? targetTabId : `tab-${targetTabId}`;
+            const aliasMap = { stats: 'tab-kpis', 'tab-stats': 'tab-kpis' };
+            const mapped = aliasMap[targetTabId] || targetTabId;
+            const normalizedId = mapped.startsWith('tab-') ? mapped : `tab-${mapped}`;
             const targetPane = document.getElementById(normalizedId);
             if (!targetPane) return;
 
@@ -326,6 +328,7 @@
                 chip.classList.add('active');
                 currentActiveFilter = chip.getAttribute('data-filter') || 'all';
                 applyFeedFilter();
+                if (feedList) feedList.scrollTop = 0;
             });
         });
 
@@ -481,6 +484,247 @@
             .replace(/'/g, '&#39;');
     }
 
+    // # Xử lý Thống kê Món Bán Chạy / Ưa Thích & Món Ít Gọi Nhất + Biểu đồ (Tab Doanh số)
+    function setupMenuInsights() {
+        const panel = document.getElementById('admin-menu-insights');
+        if (!panel) return;
+
+        const apiUrl = panel.dataset.apiUrl || '/admin/api/menu-insights/';
+        const toggleUrl = panel.dataset.toggleUrl || '/admin/api/menu/save/';
+        const categorySel = document.getElementById('admin-mi-category');
+        const searchInp = document.getElementById('admin-mi-search');
+        const tbody = document.getElementById('mi-items-tbody');
+        const donutWrap = document.getElementById('mi-donut-wrap');
+        const topBarsEl = document.getElementById('mi-top-bars');
+        const leastBarsEl = document.getElementById('mi-least-bars');
+
+        let currentPeriod = '30d';
+        let currentMode = 'prune';
+        let cachedAllItems = [];
+
+        function getCsrfToken() {
+            const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        function renderDonut(summary) {
+            if (!donutWrap) return;
+            const total = Math.max(1, Number(summary.total_dishes) || 0);
+            const good = Number(summary.good_count) || 0;
+            const low = Number(summary.low_count) || 0;
+            const zero = Number(summary.zero_count) || 0;
+
+            const r = 52;
+            const c = 2 * Math.PI * r;
+            const gLen = (good / total) * c;
+            const lLen = (low / total) * c;
+            const zLen = (zero / total) * c;
+
+            donutWrap.innerHTML = `
+                <svg width="140" height="140" viewBox="0 0 140 140" aria-label="Biểu đồ cơ cấu thực đơn">
+                    <circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="16"></circle>
+                    <circle cx="70" cy="70" r="${r}" fill="none" stroke="#10b981" stroke-width="16"
+                        stroke-dasharray="${gLen} ${c}" stroke-dashoffset="0" transform="rotate(-90 70 70)"></circle>
+                    <circle cx="70" cy="70" r="${r}" fill="none" stroke="#f59e0b" stroke-width="16"
+                        stroke-dasharray="${lLen} ${c}" stroke-dashoffset="${-gLen}" transform="rotate(-90 70 70)"></circle>
+                    <circle cx="70" cy="70" r="${r}" fill="none" stroke="#ef4444" stroke-width="16"
+                        stroke-dasharray="${zLen} ${c}" stroke-dashoffset="${-(gLen + lLen)}" transform="rotate(-90 70 70)"></circle>
+                    <text x="70" y="66" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="800">${summary.total_dishes || 0}</text>
+                    <text x="70" y="83" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">tổng món</text>
+                </svg>
+                <div class="mi-donut-legend">
+                    <div class="mi-legend-item" data-jump-mode="top">
+                        <span><span class="mi-legend-dot" style="background:#10b981;"></span>Bán tốt (&ge;3)</span>
+                        <strong>${good} món (${Math.round((good / total) * 100)}%)</strong>
+                    </div>
+                    <div class="mi-legend-item" data-jump-mode="prune">
+                        <span><span class="mi-legend-dot" style="background:#f59e0b;"></span>Ít gọi (1–2)</span>
+                        <strong>${low} món (${Math.round((low / total) * 100)}%)</strong>
+                    </div>
+                    <div class="mi-legend-item" data-jump-mode="zero">
+                        <span><span class="mi-legend-dot" style="background:#ef4444;"></span>0 lượt gọi</span>
+                        <strong>${zero} món (${Math.round((zero / total) * 100)}%)</strong>
+                    </div>
+                </div>
+            `;
+
+            donutWrap.querySelectorAll('.mi-legend-item').forEach((item) => {
+                item.addEventListener('click', () => {
+                    const m = item.dataset.jumpMode;
+                    if (!m) return;
+                    currentMode = m;
+                    panel.querySelectorAll('.mi-mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+                    renderTable();
+                });
+            });
+        }
+
+        function renderBars(container, items, isTop) {
+            if (!container) return;
+            if (!items || !items.length) {
+                container.innerHTML = `<div style="color:#94a3b8;font-size:12px;padding:12px 0;">Chưa có dữ liệu món trong kỳ này.</div>`;
+                return;
+            }
+            const maxQty = Math.max(1, ...items.map((x) => Number(x.qty_sold) || 0));
+            container.innerHTML = items.map((item, idx) => {
+                const pct = item.qty_sold > 0 ? Math.max(6, Math.round((item.qty_sold / maxQty) * 100)) : 4;
+                const fillCls = isTop ? 'is-top' : 'is-least';
+                return `
+                    <div class="mi-bar-row">
+                        <div class="mi-bar-top">
+                            <span class="mi-bar-name" title="${escapeHtml(item.name)}">${idx + 1}. ${escapeHtml(item.name)}</span>
+                            <span class="mi-bar-stat">${item.qty_sold} ${escapeHtml(item.unit.toLowerCase())} • ${escapeHtml(item.revenue_formatted)}</span>
+                        </div>
+                        <div class="mi-bar-track">
+                            <div class="mi-bar-fill ${fillCls}" style="width: ${pct}%;"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTable() {
+            if (!tbody) return;
+            const kw = (searchInp?.value || '').trim().toLowerCase();
+            let filtered = cachedAllItems.slice();
+
+            if (currentMode === 'prune') {
+                filtered = filtered.filter((x) => x.tier === 'zero' || x.tier === 'low');
+                filtered.sort((a, b) => (a.qty_sold - b.qty_sold) || a.name.localeCompare(b.name, 'vi'));
+            } else if (currentMode === 'zero') {
+                filtered = filtered.filter((x) => x.tier === 'zero');
+                filtered.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+            } else if (currentMode === 'top') {
+                filtered = filtered.filter((x) => x.qty_sold > 0);
+                filtered.sort((a, b) => (b.qty_sold - a.qty_sold) || (b.revenue - a.revenue));
+            }
+
+            if (kw) {
+                filtered = filtered.filter((x) => (`${x.code} ${x.name} ${x.category_name}`).toLowerCase().includes(kw));
+            }
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="8" class="mi-empty-cell">Không có món nào khớp bộ lọc hiện tại.</td></tr>`;
+                return;
+            }
+
+            const scrollBox = tbody.closest('.mi-table-scroll');
+            if (scrollBox) scrollBox.scrollTop = 0;
+
+            tbody.innerHTML = filtered.map((item, i) => {
+                const badgeCls = item.tier === 'good' ? 'mi-tier-good' : (item.tier === 'low' ? 'mi-tier-low' : 'mi-tier-zero');
+                const offTag = !item.is_available ? ` <span style="color:#f87171;font-size:10.5px;font-weight:700;">(Đã tạm ẩn)</span>` : '';
+                const btnCls = item.is_available ? 'mi-toggle-avail-btn' : 'mi-toggle-avail-btn is-restore';
+                const btnText = item.is_available ? 'Ẩn khỏi Menu' : 'Mở bán lại';
+                return `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>
+                            <strong>${escapeHtml(item.name)}</strong>${offTag}
+                            ${item.code ? `<div style="font-size:10.5px;color:#64748b;">Mã: ${escapeHtml(item.code)}</div>` : ''}
+                        </td>
+                        <td>${escapeHtml(item.category_name)}</td>
+                        <td class="text-right">${escapeHtml(item.price_formatted)}</td>
+                        <td class="text-right"><strong>${item.qty_sold}</strong> ${escapeHtml(item.unit.toLowerCase())}</td>
+                        <td class="text-right" style="color:#34d399;font-weight:700;">${escapeHtml(item.revenue_formatted)}</td>
+                        <td><span class="mi-tier-badge ${badgeCls}">${escapeHtml(item.tier_label)}</span></td>
+                        <td class="text-right">
+                            <button type="button" class="${btnCls}" data-id="${item.id}" data-avail="${item.is_available ? '1' : '0'}">${btnText}</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.querySelectorAll('.mi-toggle-avail-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const pid = Number(btn.dataset.id);
+                    const currentlyAvail = btn.dataset.avail === '1';
+                    btn.disabled = true;
+                    try {
+                        const resp = await fetch(toggleUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCsrfToken(),
+                            },
+                            body: JSON.stringify({
+                                product_id: pid,
+                                is_available: !currentlyAvail,
+                            }),
+                        });
+                        const res = await resp.json();
+                        if (resp.ok && res.ok) {
+                            const target = cachedAllItems.find((x) => x.id === pid);
+                            if (target) target.is_available = !currentlyAvail;
+                            renderTable();
+                        }
+                    } catch (_e) {
+                        btn.disabled = false;
+                    }
+                });
+            });
+        }
+
+        async function loadInsights() {
+            const catVal = categorySel?.value || '';
+            const params = new URLSearchParams({ period: currentPeriod, category_id: catVal });
+            try {
+                const resp = await fetch(`${apiUrl}?${params.toString()}`, { cache: 'no-store' });
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (!data.ok) return;
+
+                cachedAllItems = Array.isArray(data.all_items) ? data.all_items : [];
+                const sum = data.summary || {};
+
+                const periodLbl = document.getElementById('mi-period-label');
+                if (periodLbl) periodLbl.textContent = data.period_label || '';
+
+                const topEl = document.getElementById('mi-top-dish');
+                if (topEl) {
+                    topEl.textContent = sum.top_dish_qty > 0 ? `${sum.top_dish_name} (${sum.top_dish_qty})` : 'Chưa phát sinh';
+                }
+                const goodEl = document.getElementById('mi-good-count');
+                if (goodEl) goodEl.textContent = `${sum.good_count || 0} món`;
+                const lowEl = document.getElementById('mi-low-count');
+                if (lowEl) lowEl.textContent = `${sum.low_count || 0} món`;
+                const zeroEl = document.getElementById('mi-zero-count');
+                if (zeroEl) zeroEl.textContent = `${sum.zero_count || 0} món`;
+
+                renderDonut(sum);
+                renderBars(topBarsEl, data.top_favorites || [], true);
+                const leastChartItems = (data.least_nonzero && data.least_nonzero.length)
+                    ? data.least_nonzero
+                    : (data.least_ordered || []).slice(0, 8);
+                renderBars(leastBarsEl, leastChartItems, false);
+                renderTable();
+            } catch (_err) {
+                // Ignore transient network error
+            }
+        }
+
+        panel.querySelectorAll('.mi-period-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                currentPeriod = btn.dataset.period || '30d';
+                panel.querySelectorAll('.mi-period-btn').forEach((b) => b.classList.toggle('active', b === btn));
+                loadInsights();
+            });
+        });
+
+        panel.querySelectorAll('.mi-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                currentMode = btn.dataset.mode || 'prune';
+                panel.querySelectorAll('.mi-mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+                renderTable();
+            });
+        });
+
+        categorySel?.addEventListener('change', loadInsights);
+        searchInp?.addEventListener('input', renderTable);
+
+        loadInsights();
+    }
+
     // # Khởi chạy khi DOM sẵn sàng
     document.addEventListener('DOMContentLoaded', () => {
         setupTabNavigation();
@@ -488,6 +732,7 @@
         setupAreaFilter();
         setupTableModal();
         setupHeaderControls();
+        setupMenuInsights();
         startPolling();
     });
 })();

@@ -19,6 +19,14 @@
 
     const getCsrfToken = () => document.querySelector('[name="csrfmiddlewaretoken"]')?.value || '';
 
+    const getTodayIsoDate = () => {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    };
+
     const formatMoney = (val) => `${Number(val || 0).toLocaleString('vi-VN')} đ`;
     const formatNumber = (val) => {
         const n = Number(val || 0);
@@ -448,10 +456,20 @@
             }
         }
 
+        const ledgerFromInput = document.querySelector('#inv-ledger-date-from');
+        const ledgerToInput = document.querySelector('#inv-ledger-date-to');
+        const todayIso = getTodayIsoDate();
+        if (ledgerFromInput && !ledgerFromInput.value) {
+            ledgerFromInput.value = todayIso;
+        }
+        if (ledgerToInput && !ledgerToInput.value) {
+            ledgerToInput.value = todayIso;
+        }
+
         const ingId = ledgerIngSelect?.value || '';
         const txType = document.querySelector('#inv-ledger-type')?.value || '';
-        const fromDate = document.querySelector('#inv-ledger-date-from')?.value || document.querySelector('#inv-date-from')?.value || '';
-        const toDate = document.querySelector('#inv-ledger-date-to')?.value || document.querySelector('#inv-date-to')?.value || '';
+        const fromDate = ledgerFromInput?.value || document.querySelector('#inv-date-from')?.value || todayIso;
+        const toDate = ledgerToInput?.value || document.querySelector('#inv-date-to')?.value || todayIso;
 
         const params = new URLSearchParams({
             ingredient_id: ingId,
@@ -489,6 +507,13 @@
                     signColor = '#e11d48';
                 }
 
+                const balanceHtml = tx.prep_balance_after_formatted
+                    ? `<div style="line-height: 1.35;">
+                           <div style="color: #059669; font-weight: 800; font-size: 12.5px;">Chờ bán: ${tx.prep_balance_after_formatted}</div>
+                           <div style="color: #0369a1; font-weight: 600; font-size: 11px;">Kho tổng: ${tx.main_balance_after_formatted || tx.balance_after_formatted}</div>
+                       </div>`
+                    : `<span class="text-bold text-blue">${tx.main_balance_after_formatted || tx.balance_after_formatted}</span>`;
+
                 return `
                     <tr>
                         <td>${tx.created_at_formatted}</td>
@@ -498,7 +523,7 @@
                         <td><span class="inv-badge ${badgeClass}">${tx.transaction_type_display}</span></td>
                         <td class="text-right text-bold" style="color: ${signColor}; font-size: 13px;">${tx.quantity_formatted}</td>
                         <td class="text-right">${tx.unit_cost_formatted} đ</td>
-                        <td class="text-right text-bold text-blue">${tx.balance_after_formatted}</td>
+                        <td class="text-right">${balanceHtml}</td>
                         <td>${tx.created_by}</td>
                         <td><span style="color: #64748b;">${tx.note || '-'}</span></td>
                     </tr>
@@ -715,6 +740,9 @@
             // Refresh data
             loadXntData();
             loadReceiptsData();
+            if (typeof window.refreshPosDishAvailability === 'function') {
+                window.refreshPosDishAvailability();
+            }
         } catch (err) {
             showInvToast(err.message || 'Không thể lưu phiếu nhập kho.', false, '#inv-rec-toast');
         } finally {
@@ -888,6 +916,9 @@
             // Refresh data
             loadXntData();
             loadIssuesData();
+            if (typeof window.refreshPosDishAvailability === 'function') {
+                window.refreshPosDishAvailability();
+            }
         } catch (err) {
             showInvToast(err.message || 'Không thể lưu phiếu xuất kho.', false, '#inv-iss-toast');
         } finally {
@@ -941,6 +972,9 @@
             showInvToast(data.message || 'Đã cân đối và cập nhật tồn kho thành công!');
             loadXntData();
             loadAdjustmentsData();
+            if (typeof window.refreshPosDishAvailability === 'function') {
+                window.refreshPosDishAvailability();
+            }
         } catch (err) {
             showInvToast(err.message || 'Không thể cân đối tồn kho.', false);
         } finally {
@@ -1455,6 +1489,9 @@
 
             showInvToast(data.message || 'Thực hiện thành công!', true);
             await loadUnpackData();
+            if (typeof window.refreshPosDishAvailability === 'function') {
+                window.refreshPosDishAvailability();
+            }
         } catch (err) {
             showInvToast(err.message || 'Lỗi khi thực hiện thao tác kho.', false);
         }
@@ -1471,6 +1508,15 @@
 
         const standaloneLedger = Boolean(options && options.standaloneLedger);
         const doOpen = () => {
+            if (targetTab === 'ledger') {
+                const todayIso = getTodayIsoDate();
+                const needInitToday = modal.dataset.ledgerInitDate !== todayIso;
+                const fromEl = document.querySelector('#inv-ledger-date-from');
+                const toEl = document.querySelector('#inv-ledger-date-to');
+                if (fromEl && (!fromEl.value || needInitToday)) fromEl.value = todayIso;
+                if (toEl && (!toEl.value || needInitToday)) toEl.value = todayIso;
+                modal.dataset.ledgerInitDate = todayIso;
+            }
             isStandaloneLedgerMode = standaloneLedger;
             modal.hidden = false;
             switchTab(targetTab, { standaloneLedger });
@@ -1687,6 +1733,8 @@
 
         // Ledger filter
         document.querySelector('#inv-btn-ledger-filter')?.addEventListener('click', loadLedgerData);
+        document.querySelector('#inv-ledger-date-from')?.addEventListener('change', loadLedgerData);
+        document.querySelector('#inv-ledger-date-to')?.addEventListener('change', loadLedgerData);
 
         // Print slip dialog
         document.querySelector('#inv-slip-btn-print')?.addEventListener('click', () => {

@@ -94,6 +94,7 @@ class StockTransaction(models.Model):
     quantity = models.DecimalField('Số lượng biến động', max_digits=12, decimal_places=3)
     unit_cost = models.DecimalField('Đơn giá vốn', max_digits=12, decimal_places=0, default=0)
     balance_after = models.DecimalField('Tồn sau giao dịch', max_digits=12, decimal_places=3)
+    prep_balance_after = models.DecimalField('Suất chờ bán sau GD', max_digits=12, decimal_places=3, null=True, blank=True, default=None)
     reference_type = models.CharField('Loại tham chiếu', max_length=50, blank=True)
     reference_id = models.PositiveBigIntegerField(null=True, blank=True)
     note = models.CharField('Ghi chú', max_length=255, blank=True)

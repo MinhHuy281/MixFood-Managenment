@@ -350,7 +350,7 @@ def _compute_xnt_report(start_date, end_date, group=None, query=None, low_stock_
 
         prep_raw = ing.prep_stock or Decimal('0')
         pack_sz = ing.pack_size or Decimal('1')
-        if pack_sz == int(pack_sz) or abs(prep_raw - round(prep_raw)) < Decimal('0.05'):
+        if abs(prep_raw - round(prep_raw)) < Decimal('0.001'):
             prep_clean = Decimal(str(int(round(float(prep_raw)))))
         else:
             prep_clean = prep_raw
@@ -789,15 +789,22 @@ def stock_ledger_api(request):
 
     txs = list(qs.order_by('-created_at')[:200])
 
-    # Nạp sẵn Định lượng nguyên liệu (RecipeItem) theo các đơn hàng xuất bán để hiển thị đúng đơn vị thực tế (g, ml, lon, phần, quả...)
-    from sales.models import OrderItem
+    # Nạp sẵn Định lượng nguyên liệu (RecipeItem) và Mã hóa đơn thanh toán (Invoice.invoice_code) theo các đơn hàng xuất bán
+    from sales.models import Invoice, OrderItem
     from inventory.models import RecipeItem
     sale_order_ids = {
         tx.reference_id for tx in txs
-        if tx.transaction_type in (StockTransaction.TransactionType.SALE, StockTransaction.TransactionType.RESTORE) and tx.reference_id
+        if (
+            tx.transaction_type in (StockTransaction.TransactionType.SALE, StockTransaction.TransactionType.RESTORE)
+            or tx.reference_type == 'auto_unpack'
+        ) and tx.reference_id
     }
+    order_invoice_map = {}
     order_recipe_map = {}  # (order_id, ingredient_id) -> {'units': {unit: qty}, 'dishes': [str]}
     if sale_order_ids:
+        order_invoice_map = dict(
+            Invoice.objects.filter(order_id__in=sale_order_ids).values_list('order_id', 'invoice_code')
+        )
         order_items = list(OrderItem.objects.filter(order_id__in=sale_order_ids).select_related('product'))
         product_ids = {oi.product_id for oi in order_items}
         recipe_by_product = {}
@@ -821,6 +828,82 @@ def stock_ledger_api(request):
             return str(int(round(val)))
         return f'{val:.2f}'.rstrip('0').rstrip('.')
 
+    def _format_prep_balance(prep_val, ing_obj):
+        psz_f = float(ing_obj.pack_size or 1)
+        u_str = (ing_obj.unit or '').strip()
+        u_low = u_str.lower()
+        sub_str = (ing_obj.unpacked_unit or '').strip()
+        sub_low = sub_str.lower()
+        if psz_f <= 1 or not sub_str or sub_low == u_low:
+            return ''
+        pv = max(0.0, float(prep_val or 0))
+        if pv < 1e-4:
+            return f'0 {sub_str}'
+        if u_low in ('kg', 'lít', 'lit', 'l') and sub_low == 'phần':
+            base_u = pv / psz_f
+            small_u = 'g' if u_low == 'kg' else 'ml'
+            small_val = max(1, int(round(base_u * 1000)))
+            if abs(pv - round(pv)) <= 0.02 and pv >= 0.98:
+                p_int = int(round(pv))
+                if base_u < 1:
+                    return f'{p_int} phần ({small_val} {small_u})'
+                b_fmt = f'{base_u:.2f}'.rstrip('0').rstrip('.')
+                return f'{p_int} phần ({b_fmt} {u_str})'
+            if base_u < 1:
+                return f'{small_val} {small_u}'
+            whole_b = int(base_u)
+            rem_s = int(round((base_u - whole_b) * 1000))
+            return f'{whole_b} {u_str} {rem_s} {small_u}' if rem_s > 0 else f'{whole_b} {u_str}'
+        if abs(pv - round(pv)) <= 0.02 and pv >= 0.98:
+            return f'{int(round(pv))} {sub_str}'
+        whole_sub = int(pv)
+        frac_sub = pv - whole_sub
+        frac_fmt = _format_xnt_qty(frac_sub / psz_f, u_str, psz_f, sub_str, mode='sale', ing_code=ing_obj.code, ing_name=ing_obj.name)
+        if whole_sub >= 1:
+            return f'{whole_sub} {sub_str} {frac_fmt}'
+        return frac_fmt
+
+    # Khôi phục số dư suất chờ bán cho các giao dịch lịch sử chưa lưu prep_balance_after
+    inferred_prep_by_tx = {}
+    missing_prep_ing_ids = {tx.ingredient_id for tx in txs if tx.prep_balance_after is None}
+    if missing_prep_ing_ids:
+        latest_tx_time_by_ing = {}
+        for tx in txs:
+            if tx.ingredient_id in missing_prep_ing_ids:
+                if tx.ingredient_id not in latest_tx_time_by_ing:
+                    latest_tx_time_by_ing[tx.ingredient_id] = tx.created_at
+        min_time = min(tx.created_at for tx in txs if tx.ingredient_id in missing_prep_ing_ids)
+        recent_all = list(
+            StockTransaction.objects.filter(
+                ingredient_id__in=missing_prep_ing_ids,
+                created_at__gte=min_time,
+            ).select_related('ingredient').order_by('-created_at', '-id')
+        )
+        running_prep = {}
+        for rtx in recent_all:
+            iid = rtx.ingredient_id
+            ing_r = rtx.ingredient
+            psz_r = ing_r.pack_size if ing_r.pack_size and ing_r.pack_size > 0 else Decimal('1')
+            if iid not in running_prep:
+                running_prep[iid] = ing_r.prep_stock or Decimal('0')
+            if rtx.prep_balance_after is not None:
+                running_prep[iid] = rtx.prep_balance_after
+                inferred_prep_by_tx[rtx.id] = rtx.prep_balance_after
+            else:
+                inferred_prep_by_tx[rtx.id] = max(Decimal('0'), running_prep[iid])
+            # Lùi ngược biến động prep_stock trước giao dịch rtx
+            delta_prep = Decimal('0')
+            note_low = (rtx.note or '').lower()
+            if rtx.transaction_type == StockTransaction.TransactionType.SALE and rtx.reference_type == 'order_prep':
+                delta_prep = -(abs(rtx.quantity) * psz_r)
+            elif rtx.transaction_type == StockTransaction.TransactionType.RESTORE and rtx.reference_type == 'order_prep':
+                delta_prep = abs(rtx.quantity) * psz_r
+            elif rtx.transaction_type == StockTransaction.TransactionType.ISSUE and (rtx.reference_type == 'auto_unpack' or 'chờ bán' in note_low or 'xuất tách' in note_low):
+                delta_prep = abs(rtx.quantity) * psz_r
+            elif rtx.reference_type == 'return_prep':
+                delta_prep = -(abs(rtx.quantity) * psz_r)
+            running_prep[iid] = max(Decimal('0'), running_prep[iid] - delta_prep)
+
     data = []
     for tx in txs:
         ing = tx.ingredient
@@ -830,12 +913,12 @@ def stock_ledger_api(request):
         recipe_info = order_recipe_map.get((tx.reference_id, tx.ingredient_id)) if tx.reference_id else None
         if recipe_info and recipe_info['units'] and tx.transaction_type in (StockTransaction.TransactionType.SALE, StockTransaction.TransactionType.RESTORE):
             parts = [f'{_fmt_recipe_num(q)} {u}' for u, q in recipe_info['units'].items() if q > 0]
-            qty_abs_fmt = ' + '.join(parts) if parts else _format_xnt_qty(abs(tx.quantity), ing.unit, pack_sz, ing.unpacked_unit, mode=tx_mode)
+            qty_abs_fmt = ' + '.join(parts) if parts else _format_xnt_qty(abs(tx.quantity), ing.unit, pack_sz, ing.unpacked_unit, mode=tx_mode, ing_code=ing.code, ing_name=ing.name)
             dishes_str = ', '.join(recipe_info['dishes'][:2])
             if len(recipe_info['dishes']) > 2:
                 dishes_str += f" (+{len(recipe_info['dishes']) - 2} món)"
         else:
-            qty_abs_fmt = _format_xnt_qty(abs(tx.quantity), ing.unit, pack_sz, ing.unpacked_unit, mode=tx_mode)
+            qty_abs_fmt = _format_xnt_qty(abs(tx.quantity), ing.unit, pack_sz, ing.unpacked_unit, mode=tx_mode, ing_code=ing.code, ing_name=ing.name)
             dishes_str = ''
 
         if tx.quantity > 0:
@@ -845,22 +928,41 @@ def stock_ledger_api(request):
         else:
             qty_fmt = '0'
 
-        bal_fmt = _format_xnt_qty(tx.balance_after, ing.unit, pack_sz, ing.unpacked_unit, mode='base')
+        main_bal_fmt = (
+            _format_xnt_qty(tx.balance_after, ing.unit, pack_sz, ing.unpacked_unit, mode='base', ing_code=ing.code, ing_name=ing.name)
+            if (tx.balance_after and tx.balance_after > 0)
+            else f'0 {ing.unit}'
+        )
+        prep_val = tx.prep_balance_after if tx.prep_balance_after is not None else inferred_prep_by_tx.get(tx.id, ing.prep_stock or Decimal('0'))
+        prep_bal_fmt = _format_prep_balance(prep_val, ing)
+        bal_fmt = f'Chờ bán: {prep_bal_fmt} | Kho tổng: {main_bal_fmt}' if prep_bal_fmt else f'Kho tổng: {main_bal_fmt}'
         raw_note = (tx.note or '').strip()
         display_note = raw_note
+        inv_code = order_invoice_map.get(tx.reference_id) if tx.reference_id else None
 
         if tx.transaction_type == StockTransaction.TransactionType.SALE:
             import re
-            order_match = re.search(r'(đơn\s*#\d+)', raw_note, re.IGNORECASE)
-            order_part = order_match.group(1) if order_match else (f'đơn #{tx.reference_id}' if tx.reference_id else '')
+            if inv_code:
+                order_part = f'HĐ #{inv_code}'
+            else:
+                hd_match = re.search(r'(HĐ\s*#[A-Za-z0-9_-]+)', raw_note, re.IGNORECASE)
+                order_match = re.search(r'(đơn\s*#\d+)', raw_note, re.IGNORECASE)
+                order_part = (
+                    hd_match.group(1) if hd_match
+                    else (order_match.group(1) if order_match else (f'đơn #{tx.reference_id}' if tx.reference_id else ''))
+                )
             ctx_parts = [p for p in (order_part, dishes_str) if p]
             ctx_label = f" ({' - '.join(ctx_parts)})" if ctx_parts else ''
-            if tx.reference_type == 'order_prep':
-                display_note = f'Xuất bán{ctx_label}: đã bán {qty_abs_fmt} (Kho tổng còn {bal_fmt})'
+            display_note = f'Xuất bán{ctx_label}: đã bán {qty_abs_fmt} ({bal_fmt})'
+        elif tx.transaction_type == StockTransaction.TransactionType.RESTORE and inv_code:
+            import re
+            display_note = re.sub(r'đơn\s*#\d+', f'HĐ #{inv_code}', display_note, flags=re.IGNORECASE)
+        elif tx.reference_type == 'auto_unpack' and inv_code and f'HĐ #{inv_code}' not in display_note:
+            import re
+            if re.search(r'đơn\s*#\d+', display_note, flags=re.IGNORECASE):
+                display_note = re.sub(r'đơn\s*#\d+', f'HĐ #{inv_code}', display_note, flags=re.IGNORECASE)
             else:
-                before_stock = tx.balance_after - tx.quantity
-                before_fmt = _format_xnt_qty(before_stock, ing.unit, pack_sz, ing.unpacked_unit, mode='base')
-                display_note = f'Xuất bán{ctx_label}: có {before_fmt}, bán {qty_abs_fmt}, còn {bal_fmt}'
+                display_note = f'{display_note} (HĐ #{inv_code})'
         elif tx.transaction_type in (
             StockTransaction.TransactionType.RECEIPT,
             StockTransaction.TransactionType.ISSUE,
@@ -885,6 +987,9 @@ def stock_ledger_api(request):
             'unit_cost_formatted': f'{tx.unit_cost:,.0f}'.replace(',', '.'),
             'balance_after': float(tx.balance_after),
             'balance_after_formatted': bal_fmt,
+            'main_balance_after_formatted': main_bal_fmt,
+            'prep_balance_after': float(prep_val) if prep_val is not None else 0.0,
+            'prep_balance_after_formatted': prep_bal_fmt,
             'reference_type': tx.reference_type or '',
             'reference_id': tx.reference_id,
             'note': display_note,
@@ -1494,6 +1599,7 @@ def warehouse_manage_action_api(request):
                     quantity=return_stock_qty,
                     unit_cost=ing.average_cost,
                     balance_after=ing.current_stock,
+                    prep_balance_after=Decimal('0'),
                     reference_type='return_prep',
                     note=f'Hoàn trả {prep:g} {ing.unpacked_unit} chờ bán về kho tổng (+{return_stock_qty:.2f} {ing.unit})',
                     created_by=request.user,
@@ -1549,10 +1655,10 @@ def warehouse_manage_action_api(request):
 @login_required
 @require_GET
 def products_availability_api(request):
-    """API trả về số phần còn lại và trạng thái hết nguyên liệu của từng món trên Menu POS."""
-    from .services import get_products_availability
-    avail = get_products_availability()
+    """API trả về số phần còn lại, tồn nguyên liệu gốc và công thức để đồng bộ thời gian thực trên Menu POS."""
+    from .services import get_pos_stock_sync_payload
+    payload = get_pos_stock_sync_payload()
     return JsonResponse({
         'ok': True,
-        'availability': {str(k): v for k, v in avail.items()},
+        **payload,
     })

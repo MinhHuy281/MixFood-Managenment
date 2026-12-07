@@ -174,8 +174,7 @@ class Ingredient(models.Model):
         prep = self.prep_stock or Decimal('0')
         sub_u = self.unpacked_unit or 'hộp'
         if prep > 0:
-            pack_size = self.pack_size or Decimal('1')
-            if pack_size == int(pack_size) or abs(prep - round(prep)) < Decimal('0.05'):
+            if abs(prep - round(prep)) < Decimal('0.001'):
                 prep = Decimal(str(int(round(float(prep)))))
             prep_str = f'{prep:g}' if hasattr(prep, '__format__') else str(prep)
             if '.' in prep_str:

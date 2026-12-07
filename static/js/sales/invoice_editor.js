@@ -201,7 +201,7 @@
             allPaymentMethods = data.payment_methods || [];
 
             // Update title & metadata
-            if (els.modalTitle) els.modalTitle.textContent = `Sửa hóa đơn (Số ${inv.invoice_code}) - ${inv.cashier_name}`;
+            if (els.modalTitle) els.modalTitle.textContent = `Sửa hóa đơn (Số ${inv.invoice_code}) - ${inv.cashier_username || inv.cashier_name}`;
             if (els.tableName) els.tableName.textContent = inv.table_name || 'Mang về';
 
             // Populate cashiers
@@ -418,6 +418,9 @@
 
                 // Update live POS table and bottom activity log immediately
                 updateLivePosAfterEdit(res.invoice, res.activity_log);
+                if (typeof window.refreshPosDishAvailability === 'function') {
+                    window.refreshPosDishAvailability();
+                }
 
                 // Show non-blocking system notice if available
                 const systemNotice = document.getElementById('system-notice');

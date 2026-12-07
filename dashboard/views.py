@@ -126,7 +126,7 @@ def home(request):
         .select_related('category')
         .order_by('category__display_order', 'category__name', 'subgroup', 'name')
     )
-    avail_map = get_products_availability([p.pk for p in products_list])
+    avail_map = get_products_availability([p.pk for p in products_list], deduct_open_orders=True)
     for prod in products_list:
         info = avail_map.get(prod.pk)
         if info and info.get('has_recipe'):

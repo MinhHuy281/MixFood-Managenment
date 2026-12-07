@@ -692,7 +692,7 @@
 
             <label class="print-invoice-option">
                 <input id="print-invoice" type="checkbox" checked>
-                <span>Tự động in hóa đơn sau khi hoàn tất</span>
+                <span>Hiển thị hóa đơn sau khi hoàn tất thanh toán</span>
             </label>
 
             <div class="dialog-actions">
@@ -1029,7 +1029,7 @@
                 <select id="inv-filter-cashier" class="filter-select" title="Nhân viên">
                     <option value="all" selected>&lt;Nhân viên&gt;</option>
                     {% for c in cashiers %}
-                    <option value="{{ c.pk }}">{{ c.get_full_name|default:c.username }}</option>
+                    <option value="{{ c.pk }}">{{ c.username }}</option>
                     {% endfor %}
                 </select>
                 <select id="inv-filter-payment" class="filter-select" title="Kiểu thanh toán">

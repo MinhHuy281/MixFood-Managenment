@@ -19,11 +19,11 @@
             <div class="sales-stats-datetime-group">
                 <div class="field-item">
                     <label for="sales-stats-from-input">Từ</label>
-                    <input type="text" id="sales-stats-from-input" class="stats-input-date" placeholder="dd/mm/yyyy hh:mm">
+                    <input type="date" id="sales-stats-from-input" class="stats-input-date" value="{% now 'Y-m-d' %}">
                 </div>
                 <div class="field-item">
                     <label for="sales-stats-to-input">Đến</label>
-                    <input type="text" id="sales-stats-to-input" class="stats-input-date" placeholder="dd/mm/yyyy hh:mm">
+                    <input type="date" id="sales-stats-to-input" class="stats-input-date" value="{% now 'Y-m-d' %}">
                 </div>
             </div>
 
